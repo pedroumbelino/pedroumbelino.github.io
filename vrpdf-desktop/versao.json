@@ -1,10 +1,9 @@
 {
- "versao": "1.2.0",
- "ficheiro": "vrpdf-1.2.0.zip",
- "sha256": "3c74ed79adbaa4e1b35708d62ed0f9309e29b4d479e80aba5461eaf7f1e2c433",
+ "versao": "1.2.1",
+ "ficheiro": "vrpdf-1.2.1.zip",
+ "sha256": "ef571c3520a9236fddc6574bca8a40216aa382c53591d357d9e78764c382021c",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Versão para Mac (iMac com processador Apple, macOS 14 ou mais recente)",
-  "No Mac: abrir PDFs pelo Finder, tipos de letra e pastas do Mac, LibreOffice para converter Office em PDF"
+  "Corrigido: o programa deixava de responder no fim de ações como juntar PDFs, fotos para PDF ou conversões"
  ]
 }
