@@ -1,9 +1,10 @@
 {
- "versao": "1.2.1",
- "ficheiro": "vrpdf-1.2.1.zip",
- "sha256": "ef571c3520a9236fddc6574bca8a40216aa382c53591d357d9e78764c382021c",
+ "versao": "1.3.0",
+ "ficheiro": "vrpdf-1.3.0.zip",
+ "sha256": "90234ee8575aca4c8e375dce9e05855eb8edbe9630cffd0dd30323af34d50e49",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Corrigido: o programa deixava de responder no fim de ações como juntar PDFs, fotos para PDF ou conversões"
+  "Novo: Editar > Melhorar legibilidade, para desenhos fracos ou batidos (digitalizações e PDFs do AutoCAD), com pré-visualização antes/depois",
+  "Também disponível no processamento em lote"
  ]
 }
