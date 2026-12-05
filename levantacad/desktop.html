@@ -1297,7 +1297,7 @@ function onDown(x,y,btn,ev){
  if(btn===2&&S.pend&&t==="select"){pendGo(); return}
  if(t==="mv")return mvClick(x,y,btn);
  if(t==="plotwin"){ if(btn===2){S.tmp=null; setTool("select"); openPlot(); return} if(!S.tmp)S.tmp={pw:[x,y],dn:[x,y]}; else plWinDone(S.tmp.pw,[x,y]); draw(); return}
- if(btn===2){ if(t==="select"&&!S.tmp&&ev&&ev.clientX!=null){const lk=pick(x,y,true); if(lk&&lk.locked){ctxMenu(ev.clientX,ev.clientY,[["Desbloquear este objeto",()=>lockSet([lk],false)],["Desbloquear todos os objetos desta planta",()=>lockSet(S.doc.ents.filter(o=>o.locked),false)]]); return} const e=pick(x,y); if(e){ if(!S.sel.has(e)){S.sel=new Set([e]); refreshProps(); draw()} entCtx(e,ev.clientX,ev.clientY,x,y); return}} finishOrCancel(); return}
+ if(btn===2){ if(t==="select"&&!S.tmp&&ev&&ev.clientX!=null){const lk=pick(x,y,true); if(lk&&lk.locked){ctxMenu(ev.clientX,ev.clientY,[["Desbloquear este objeto",()=>lockSet([lk],false)],["Desbloquear… (escolher quais)",()=>unlockDialog()],["Desbloquear todos os objetos desta planta",()=>lockSet(S.doc.ents.filter(o=>o.locked),false)]]); return} const e=pick(x,y); if(e){ if(!S.sel.has(e)){S.sel=new Set([e]); refreshProps(); draw()} entCtx(e,ev.clientX,ev.clientY,x,y); return}} finishOrCancel(); return}
  if(t==="esp")return espClick(x,y,ev);
  if(t==="scref"){const p=snapPt(x,y,S.tmp&&S.tmp.p); if(!S.tmp||!S.tmp.p){S.tmp={p}; hint("Agora a segunda ponta da medida."); draw(); return} const a=S.tmp.p; S.tmp=null; setTool("select"); scaleRefDialog(a,p); return}
  if(t==="trim"||t==="extend"){S.teF={x0:x,y0:y,x1:x,y1:y,shift:!!(ev&&ev.shiftKey)}; return}
@@ -1545,7 +1545,7 @@ function propPaste(){const c=S.propClip; if(!c||!S.sel.size)return; let last={};
   rebuildIndex(); refreshQty(); refreshProps(); saveLocal(); draw(); toast("Propriedades coladas em "+S.sel.size+" objeto(s).",2000)},'<div class="small" style="margin-bottom:6px">Escolha o que passar do objeto copiado para a seleção. A escolha fica lembrada.</div>')}
 function refreshProps(){const P=$("props"); const sel=[...S.sel];
  if(sel.length&&!RT.n&&RT.cur!=="props"&&$("rtabs")){RT.back=RT.cur; rtab("props")} else if(!sel.length&&RT.n&&RT.back){rtab(RT.back); RT.back=null} RT.n=sel.length; qpSync();
- if(!sel.length){const c=S.doc.cur||{}, nl=S.doc.ents.filter(e=>e.locked).length; P.innerHTML=(nl?`<div class="pbtns"><button id="pUnlockAll">🔓 Desbloquear os ${nl} objeto(s) bloqueado(s)</button></div>`:"")+`<div class="psec">Nada selecionado</div><div class="small" style="padding:4px 10px 8px">Clique num objeto para ver e mudar a camada, a cor, o tipo de linha, a espessura e a geometria.<br><br>Os objetos novos ficam na camada <b>${uEsc(S.doc.active)}</b>, cor <b>${c.col?c.col.toUpperCase():"por camada"}</b>, linha <b>${c.lt?ltName(c.lt).toLowerCase():"por camada"}</b>, espessura <b>${c.lw?String(c.lw).replace(".",",")+" mm":"por camada"}</b>. Mude-os na faixa de cima, em «Propriedades».</div>`; if($("pUnlockAll"))$("pUnlockAll").onclick=()=>lockSet(S.doc.ents.filter(e=>e.locked),false); return}
+ if(!sel.length){const c=S.doc.cur||{}, nl=S.doc.ents.filter(e=>e.locked).length; P.innerHTML=(nl?`<div class="pbtns"><button id="pUnlockAll">🔓 Desbloquear… (${nl} bloqueado(s))</button></div>`:"")+`<div class="psec">Nada selecionado</div><div class="small" style="padding:4px 10px 8px">Clique num objeto para ver e mudar a camada, a cor, o tipo de linha, a espessura e a geometria.<br><br>Os objetos novos ficam na camada <b>${uEsc(S.doc.active)}</b>, cor <b>${c.col?c.col.toUpperCase():"por camada"}</b>, linha <b>${c.lt?ltName(c.lt).toLowerCase():"por camada"}</b>, espessura <b>${c.lw?String(c.lw).replace(".",",")+" mm":"por camada"}</b>. Mude-os na faixa de cima, em «Propriedades».</div>`; if($("pUnlockAll"))$("pUnlockAll").onclick=()=>unlockDialog(); return}
  let L=0; sel.forEach(e=>L+=entLen(e));
  const one=sel.length===1?sel[0]:null;
  const TN={dim:"Cota",ldr:"Chamada",lnk:"Ligação de comando",tab:"Tabela",leg:"Simbologia",line:"Reta",pl:"Polilinha",cable:"Cabo",circle:"Círculo",arc:"Arco",text:"Texto",sym:"Símbolo"}; const cnt={}; sel.forEach(e=>{const n=e.t==="pl"&&e.esp?"Espaço":TN[e.t]||e.t; cnt[n]=(cnt[n]||0)+1});
@@ -7583,7 +7583,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="47", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="48", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7613,6 +7613,32 @@ setTimeout(()=>{ if(navigator.onLine!==false&&(UPD.auto||Date.now()-UPD.last>6*3
 setInterval(()=>{ if(navigator.onLine!==false)updCheck(false,false)},6*3600e3);
 
 /*U47-END*/
+/*L48-BEGIN*/
+/* ================= v48: desbloquear à escolha ================= */
+// «Desbloquear…»: lista dos objetos bloqueados (marcar os que se querem), escolher clicando no desenho, ou todos.
+function lockName(e){const T={sym:"",line:"Reta",pl:"Polilinha",cable:"Cabo",circle:"Círculo",arc:"Arco",text:"Texto",dim:"Cota",ldr:"Chamada",lnk:"Ligação de comando",tab:"Tabela",leg:"Simbologia"};
+ if(e.t==="sym")return (SYM[e.sym]?SYM[e.sym].n:e.sym)+(e.label?" «"+e.label+"»":""); if(e.t==="text")return "Texto «"+String(e.s).split("\n")[0].slice(0,30)+"»"; if(e.t==="cable"&&e.c&&e.c.circ)return "Cabo "+e.c.circ; return T[e.t]||e.t}
+function lockZoom(e){const c=centerOf(e); S.view.ox=cv.clientWidth/2-toV(c[0],c[1])[0]*S.view.s; S.view.oy=cv.clientHeight/2+toV(c[0],c[1])[1]*S.view.s; S.lockHL=e; draw(); setTimeout(()=>{ if(S.lockHL===e){S.lockHL=null; draw()}},1800)}
+function unlockDialog(){const L=S.doc.ents.filter(e=>e.locked); if(!L.length){toast("Não há objetos bloqueados nesta planta.",2500);return}
+ const html=`<div class="small" style="margin-bottom:6px">${L.length} objeto(s) bloqueado(s) nesta planta. Marque os que quer desbloquear, ou escolha-os clicando no desenho.</div>
+ <div class="row" style="gap:6px;margin-bottom:6px"><button id="ulPick" style="flex:1">Escolher no desenho…</button><button id="ulAll" style="flex:1">Desbloquear todos</button></div>
+ <div class="row" style="gap:6px;margin-bottom:4px"><button id="ulMk" style="flex:1">Marcar todos</button><button id="ulUn" style="flex:1">Desmarcar todos</button></div>
+ <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:6px">${L.map((e,i)=>`<div class="row" style="gap:8px;padding:3px 8px;border-bottom:1px solid var(--line)"><input type="checkbox" data-ul="${i}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${uEsc(lockName(e))} <span class="small">· ${uEsc(e.layer||"")}</span></span><button data-uv="${i}" style="min-height:24px;padding:1px 8px">Ver</button></div>`).join("")}</div>`;
+ xDlg("Desbloquear",html,b=>{const sel=[...b.querySelectorAll("[data-ul]")].filter(c=>c.checked).map(c=>L[+c.dataset.ul]); if(!sel.length){toast("Marque pelo menos um objeto (ou use «Desbloquear todos»).",3000); return false}
+  lockSet(sel,false); S.sel=new Set(sel); refreshProps(); draw(); toast(sel.length+" objeto(s) desbloqueado(s) e selecionado(s).",2500)},"Desbloquear os marcados");
+ const b=$("mbox"); b.querySelectorAll("[data-uv]").forEach(x=>x.onclick=()=>lockZoom(L[+x.dataset.uv]));
+ $("ulMk").onclick=()=>b.querySelectorAll("[data-ul]").forEach(c=>c.checked=true); $("ulUn").onclick=()=>b.querySelectorAll("[data-ul]").forEach(c=>c.checked=false);
+ $("ulAll").onclick=()=>{$("modal").style.display="none"; lockSet(L,false); toast(L.length+" objeto(s) desbloqueado(s).",2500)};
+ $("ulPick").onclick=()=>{$("modal").style.display="none"; unlockPick(0)}}
+function unlockPick(n){const L=S.doc.ents.filter(e=>e.locked); if(!L.length){toast(n?n+" objeto(s) desbloqueado(s). Já não há bloqueados.":"Não há objetos bloqueados.",3000); draw(); return}
+ xPick("Desbloquear: clique num objeto bloqueado (a laranja); Enter ou botão direito termina.",null,()=>{S.doc.ents.forEach(e=>{ if(e.locked)xPrevEnt(e)})},p=>{
+  const tol=8/S.view.s; let best=null,bd=tol; S.doc.ents.forEach(e=>{ if(!e.locked||!layerOf(e).visible)return; const d=e.t==="sym"?Math.hypot(e.x-p[0],e.y-p[1])-symHalfW(e)*.8:(()=>{const was=e.locked; delete e.locked; const r=pick(p[0],p[1],true)===e?0:Infinity; e.locked=was; return r})(); if(d<bd){bd=d; best=e}});
+  if(!best){toast("Aí não há nenhum objeto bloqueado.",1800); return unlockPick(n)} lockSet([best],false); toast(lockName(best)+" desbloqueado.",1500); unlockPick(n+1)},()=>{draw(); if(n)toast(n+" objeto(s) desbloqueado(s).",2500)})}
+{const _dp=drawPastePreview; drawPastePreview=function(){_dp.apply(this,arguments); const e=S.lockHL; if(e&&S.doc.ents.includes(e)){G.save(); G.lineWidth=3; G.strokeStyle=G.fillStyle="#ef4444"; G.beginPath(); drawGeom(e,false); G.stroke(); if(e.t==="text")drawText(e,"#ef4444"); G.restore()}}}
+{const c=CMDS.find(x=>x.id==="desbloq"); if(c){c.n="Desbloquear… (escolher quais, ou todos)"; c.f=()=>unlockDialog()}}
+CMDS.push({id:"desbloqtodos",n:"Desbloquear todos (desta planta)",g:"Modificar",a:["DESBLOQTODOS","UNLOCKALL"],f:()=>{const L=S.doc.ents.filter(e=>e.locked); if(!L.length){toast("Não há objetos bloqueados nesta planta.",2500);return} lockSet(L,false); toast(L.length+" objeto(s) desbloqueado(s).",2500)}});
+
+/*L48-END*/
 /* ================= Arranque ================= */
 </script>
 

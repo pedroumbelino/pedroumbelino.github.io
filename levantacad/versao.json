@@ -1,8 +1,8 @@
 {
- "versao": "47",
+ "versao": "48",
  "data": "2026-12-05",
  "notas": [
-  "Ajuda › Procurar atualizações e opção «Atualizar automaticamente ao abrir».",
-  "v46: textos do DWG/DXF como no CAD e escolha das camadas ao importar (planta, desenho editável ou não importar)."
+  "Desbloquear à escolha: lista dos objetos bloqueados para marcar quais, escolher clicando no desenho, ou todos.",
+  "v47: procurar atualizações e atualizar automaticamente ao abrir."
  ]
 }
