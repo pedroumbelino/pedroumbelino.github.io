@@ -7583,7 +7583,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="48", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="49", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7639,6 +7639,62 @@ function unlockPick(n){const L=S.doc.ents.filter(e=>e.locked); if(!L.length){toa
 CMDS.push({id:"desbloqtodos",n:"Desbloquear todos (desta planta)",g:"Modificar",a:["DESBLOQTODOS","UNLOCKALL"],f:()=>{const L=S.doc.ents.filter(e=>e.locked); if(!L.length){toast("Não há objetos bloqueados nesta planta.",2500);return} lockSet(L,false); toast(L.length+" objeto(s) desbloqueado(s).",2500)}});
 
 /*L48-END*/
+/* ================= v49: planta de fundo como bloco na camada PLANTA, que se pode editar ================= */
+// A planta importada (DWG, DXF, contornos de PDF) é um bloco: fica na camada PLANTA (criada sozinha; ver/esconder e trancar como
+// as outras). «Editar a planta» abre o bloco: os elementos escolhidos (à vista, numa janela ou todos) passam a objetos normais
+// na camada PLANTA, que se apagam, movem e editam (textos incluídos); o que se desenhar nessa camada também entra.
+// «Terminar a edição» volta a fechar o bloco. Plantas que partilham a mesma planta de fundo veem as alterações.
+function setRefArr(arr){const src=plantaRefSrc(S.doc); src.ref=arr; (PROJ?PROJ.plantas:[S.doc]).forEach(q=>{ if(q===src||q.refOf===src.id)q.ref=arr}); S.doc.ref=arr}
+// desfazer: a fotografia guarda qual era a lista da planta de fundo (sem a copiar)
+const REFST=new Map(); let refTokN=0; const refTokOf=new WeakMap();
+function refTok(arr){let t=refTokOf.get(arr); if(!t){t=++refTokN; refTokOf.set(arr,t); REFST.set(t,arr)} return t}
+{const _s=snapshot; snapshot=function(){const s=_s.apply(this,arguments); if(!S.doc||!Array.isArray(S.doc.ref))return s; return s.slice(0,-1)+',"refTok":'+refTok(S.doc.ref)+',"refDoc":'+JSON.stringify(String(plantaRefSrc(S.doc).id||""))+'}'}}
+{const _r=restore; restore=function(js){const r=_r.apply(this,arguments); const m=/"refTok":(\d+),"refDoc":("(?:[^"\\]|\\.)*")\}$/.exec(js);
+ if(m){const a=REFST.get(+m[1]); if(a&&a!==S.doc.ref&&JSON.parse(m[2])===String(plantaRefSrc(S.doc).id||"")){setRefArr(a); rebuildIndex(); draw()}} peBar(); return r}}
+// a camada PLANTA existe sempre que há planta de fundo, e esconde-a toda
+function plEnsure(){ if(!S.doc)return; const has=(S.doc.ref&&S.doc.ref.length)||S.doc.bg; if(has&&!layerByName(PLANTA_LAY)){ensureLayer(PLANTA_LAY)}}
+let PL_C=null, PL_K=-1, PL_D=null;
+{const _rv=refVisible; refVisible=function(r){ if(!_rv(r))return false; if(PL_K!==LC_VER||PL_D!==S.doc){PL_K=LC_VER; PL_D=S.doc; PL_C=layerByName(PLANTA_LAY)||null} return !(PL_C&&PL_C.visible===false)}}
+{const _lv=refreshLayers; refreshLayers=function(){PL_K=-1; return _lv.apply(this,arguments)}}
+const PE_T=new Set(["line","pl","circle","arc","text"]);
+function refPts(r){ if(r.t==="line")return [[r.x1,r.y1],[r.x2,r.y2]]; if(r.t==="pl")return r.pts; return [[r.x,r.y]]}
+function peStart(mode){ if(!S.doc.ref.length){toast("Esta planta não tem planta de fundo (DWG, DXF ou contornos de PDF) para editar. Uma imagem não se edita por partes.",5000); return}
+ const go=box=>{const keep=[], take=[]; const inB=r=>{ if(!box)return true; return refPts(r).some(p=>{const v=toV(p[0],p[1]); return v[0]>=box[0]&&v[0]<=box[2]&&v[1]>=box[1]&&v[1]<=box[3]})};
+  S.doc.ref.forEach(r=>{ if(PE_T.has(r.t)&&refVisible(r)&&inB(r))take.push(r); else keep.push(r)});
+  if(!take.length){toast("Não há elementos da planta nessa zona.",3000); return}
+  if(take.length>40000&&!confirm(take.length+" elementos é muito para editar de uma vez (pode ficar lento). Continuar? (Pode aproximar o desenho e editar só o que está à vista.)"))return;
+  pushUndo(); plEnsure(); const L=layerByName(PLANTA_LAY); L.locked=false; L.visible=true;
+  const nw=take.map(r=>{const e={...r,rl:r.layer,layer:PLANTA_LAY,_pe:1}; e.id=S.doc.nextId++; return e}); S.doc.ents=nw.concat(S.doc.ents); setRefArr(keep);
+  S.sel.clear(); rebuildIndex(); refreshUI(); draw(); saveLocal(); peBar();
+  toast(nw.length+" elemento(s) da planta passaram a editáveis (camada PLANTA): apague, mova, edite os textos ou desenhe nessa camada. No fim: «Terminar a edição da planta».",7000)};
+ if(mode==="vista"){const W=cv.clientWidth,H=cv.clientHeight, a=S2W(0,H), b=S2W(W,0), A=toV(a[0],a[1]), B=toV(b[0],b[1]); return go([Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[0],B[0]),Math.max(A[1],B[1])])}
+ if(mode==="janela")return xPick("Editar a planta: primeiro canto da zona.",null,null,a=>xPick("Editar a planta: canto oposto.",a,m=>xPrevLine(xRectPts(a,m),true),b=>{const A=toV(a[0],a[1]), B=toV(b[0],b[1]); go([Math.min(A[0],B[0]),Math.min(A[1],B[1]),Math.max(A[0],B[0]),Math.max(A[1],B[1])])}));
+ go(null)}
+function peDialog(){ if(S.doc.ents.some(e=>e._pe)){ if(confirm("A planta já está aberta para edição. Terminar a edição agora?"))peEnd(); return}
+ if(!S.doc.ref.length){toast("Esta planta não tem planta de fundo (DWG, DXF ou contornos de PDF) para editar.",4000); return}
+ const vis=S.doc.ref.filter(refVisible).length;
+ xDlg("Editar a planta de fundo",`<div class="small" style="margin-bottom:8px">A planta é um bloco na camada PLANTA. Para a editar, escolha que parte abrir: esses elementos passam a objetos normais (apagar, mover, editar textos, juntar desenho). No fim, «Terminar a edição» fecha o bloco outra vez.</div>
+  <label class="chk"><input type="radio" name="peM" value="vista" checked> O que está à vista no ecrã</label><label class="chk"><input type="radio" name="peM" value="janela"> Uma zona (janela) que escolho no desenho</label><label class="chk"><input type="radio" name="peM" value="tudo"> A planta toda (${vis} elementos)</label>`,
+  b=>{const m=(b.querySelector('input[name=peM]:checked')||{}).value||"vista"; setTimeout(()=>peStart(m),0)},"Editar")}
+function peEnd(){const P=S.doc.ents.filter(e=>e._pe||(e.layer===PLANTA_LAY&&PE_T.has(e.t))); const L=layerByName(PLANTA_LAY);
+ if(!P.length){ if(L)L.locked=true; peBar(); refreshUI(); return}
+ pushUndo(); const back=P.map(e=>{const r={...e,layer:e.rl||PLANTA_LAY}; ["id","_pe","rl","locked"].forEach(k=>delete r[k]); return r}); const gone=new Set(P);
+ S.doc.ents=S.doc.ents.filter(e=>!gone.has(e)); setRefArr(S.doc.ref.concat(back)); if(L)L.locked=true; S.sel.clear(); rebuildIndex(); refreshUI(); draw(); saveLocal(); peBar();
+ toast("Planta fechada outra vez ("+back.length+" elemento(s) voltaram ao bloco).",3500)}
+function peBar(){const w=$("wrap"); if(!w||!S.doc)return; let b=$("pebar"); const n=S.doc.ents.filter(e=>e._pe).length;
+ if(!n){ if(b)b.style.display="none"; return}
+ if(!b){b=document.createElement("div"); b.id="pebar"; b.style.cssText="position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:14;background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:5px 6px 5px 12px;display:flex;gap:8px;align-items:center;font-size:12.5px;box-shadow:0 6px 18px #0007"; w.appendChild(b)}
+ b.innerHTML=`<span>A editar a planta de fundo · ${n} elemento(s) abertos</span><button id="peEndB" class="on" style="min-height:26px;padding:2px 10px">Terminar a edição</button>`; b.style.display="flex"; $("peEndB").onclick=()=>peEnd()}
+{const _ru=refreshUI; refreshUI=function(){plEnsure(); const r=_ru.apply(this,arguments); peBar(); return r}}
+{const _ap=activatePlanta; activatePlanta=function(){ if(S.doc&&S.doc.ents&&S.doc.ents.some(e=>e._pe))peEnd(); const r=_ap.apply(this,arguments); plEnsure(); peBar(); return r}}
+// duplo clique num elemento da planta (fora de qualquer objeto): oferece abrir a planta para edição
+{const _od=onDblEdit; onDblEdit=function(x,y){ if(S.tool==="select"&&!pick(x,y)&&S.doc.ref.length&&!S.doc.ents.some(e=>e._pe)){const tol=8/S.view.s, hit=near(IDX.sgrid,x,y,tol).some(s=>!s[4]&&dSeg(x,y,s[0],s[1],s[2],s[3])[0]<tol)||S.doc.ref.some(r=>r.t==="text"&&refVisible(r)&&Math.hypot(r.x-x,r.y-y)<Math.max(tol,r.h*2));
+  if(hit){const [sx,sy]=W2S(x,y), R=cv.getBoundingClientRect(); ctxMenu(R.left+sx,R.top+sy,[["Editar a planta (o que está à vista)",()=>peStart("vista")],["Editar a planta numa zona…",()=>peStart("janela")],["Editar a planta toda",()=>peStart("tudo")]]); return}}
+ return _od.apply(this,arguments)}}
+CMDS.push({id:"edplanta",n:"Editar a planta de fundo (abrir o bloco)…",g:"Modificar",a:["EDPLANTA","REFEDIT","BEDIT PLANTA"],f:()=>peDialog()},
+ {id:"fimplanta",n:"Terminar a edição da planta (fechar o bloco)",g:"Modificar",a:["FIMPLANTA","REFCLOSE"],f:()=>peEnd()});
+setTimeout(()=>{try{plEnsure(); refreshLayers(); peBar()}catch(e){}},0);
+
 /* ================= Arranque ================= */
 </script>
 

@@ -1,8 +1,1 @@
-{
- "versao": "48",
- "data": "2026-12-05",
- "notas": [
-  "Desbloquear à escolha: lista dos objetos bloqueados para marcar quais, escolher clicando no desenho, ou todos.",
-  "v47: procurar atualizações e atualizar automaticamente ao abrir."
- ]
-}
+{"versao":"49","data":"2026-12-05","notas":"A planta de fundo passa a ser um bloco na camada PLANTA (criada sozinha, também em desenhos antigos). Editar a planta: abre o que está à vista, uma zona ou a planta toda, para apagar legendas, mover, editar textos e desenhar; Terminar a edição fecha o bloco. Duplo clique na planta também abre."}
