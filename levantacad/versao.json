@@ -1,1 +1,1 @@
-{"versao":"51","data":"2026-12-05","notas":"Subida / descida de cabos com sentido: ponto no furo e seta para onde a canalização vai (sobe, desce ou sobe e desce). Automático pela cota da planta com a mesma referência, ou escolhido nas opções do símbolo."}
+{"versao":"52","data":"2026-12-05","notas":"Cabos em paralelo (ex.: 2x(H1VV-R 3x120+2G70)), com Iz e queda de tensão pelo paralelo. Tipos de cabo novos (H1VV-R, RZ1-K…) criados no diálogo do cabo, guardados para os próximos cabos e no projeto. Subidas e descidas com sentido (v51)."}

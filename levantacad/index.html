@@ -1995,20 +1995,20 @@ function cabChainHTML(e){const R=cabChain(e); if(!R.multi&&!endRiser(e,plantaOf(
  h+=`<tr><td><b>Total do circuito</b></td><td class="n"><b>${R.total.toFixed(1)} m</b></td></tr></table>`;
  if(R.links.some(l=>!l.known))h+='<div class="small">Defina a cota de cada piso em «⋯» junto ao nome da planta.</div>';
  return h}
-function cabCalc(e){const c={...CAB_DEF,...e.c}; const t=CTYPES[c.type]||CTYPES.XV; const ins=t.ins, nl=c.ph==="3F"?3:2, meth=cabMethod(c);
+function cabCalc(e){const c={...CAB_DEF,...e.c}; const t=CTYPES[c.type]||CTYPES.XV, NP=cabPar(c); const ins=t.ins, nl=c.ph==="3F"?3:2, meth=cabMethod(c);
  const L=cabLen(e), cos=Math.min(1,Math.max(.1,num(c.cos)||.9)), sin=Math.sqrt(1-cos*cos);
  let Ib=num(c.ib); const P=num(c.p); if(!(Ib>0)&&P>0)Ib=c.ph==="3F"?P*1000/(Math.sqrt(3)*400*cos):P*1000/(230*cos);
  const In=num(c.In), fT=FTEMP[ins][c.temp]||1, fG=FGRP[c.grp]||1, lim=c.uso==="ilum"?3:5, du0=(S.net&&S.net.cab&&S.net.cab[e.id]!=null)?S.net.cab[e.id]:num(c.du0);
  const errs=[], notes=[]; const tab=IZ[ins][nl][meth];
  if(!tab)errs.push("Condutores isolados (H07V) só podem ser instalados em tubo ou calha.");
  const b=c.ph==="3F"?1:2;
- const du=s=>b*(RHO*L/s*cos+LAMBDA*L*sin)*Ib/230*100;
- const izOf=s=>tab?tab[SECS.indexOf(s)]*fT*fG:0;
+ const du=s=>b*(RHO*L/(s*NP)*cos+LAMBDA*L/NP*sin)*Ib/230*100;
+ const izOf=s=>tab?tab[SECS.indexOf(s)]*fT*fG*NP:0;
  const smin=c.uso==="ilum"?1.5:2.5, smax=t.maxS||240;
  let s=num(c.sec), auto=c.sec==="auto";
  if(auto){ s=null; for(const q of SECS){ if(q<smin||q>smax)continue; const okI=c.prot==="gG"?1.6*In<=1.45*izOf(q):In<=izOf(q); if(okI&&(!(Ib>0)||du0+du(q)<=lim)){s=q;break} }
   if(s==null){s=SECS.filter(q=>q<=smax).pop(); errs.push("Nenhuma secção disponível para este cabo cumpre as condições.")} }
- const Iz=tab?tab[SECS.indexOf(s)]:0, Izc=izOf(s), dU=Ib>0?du(s):0, dT=du0+dU;
+ const Iz=tab?tab[SECS.indexOf(s)]*NP:0, Izc=izOf(s), dU=Ib>0?du(s):0, dT=du0+dU;
  if(!(Ib>0))notes.push("Indique a potência ou a Ib para verificar Ib ≤ In e a queda de tensão.");
  else if(Ib>In)errs.push(`Ib (${fmtS(Ib.toFixed(1))} A) > In (${In} A)`);
  if(tab){ if(c.prot==="gG"){ if(1.6*In>1.45*Izc)errs.push(`Fusível gG: 1,6·In (${fmtS((1.6*In).toFixed(1))} A) > 1,45·Iz (${fmtS((1.45*Izc).toFixed(1))} A)`) }
@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="51", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="52", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7734,6 +7734,53 @@ function riserDir(e){const o=symOptVal(e); if(o.dir&&o.dir!=="auto")return o.dir
 // texto junto da subida: com sentido manual e sem planta ligada também diz «sobe» / «desce»
 {const _n=riserNote; riserNote=function(r,pl){const t=_n.apply(this,arguments); if(t)return t; const d=symOptVal(r).dir;
  return d==="sobe"?"↑ sobe":d==="desce"?"↓ desce":d==="passa"?"↕ sobe e desce":""}}
+
+/* ================= v52: cabos em paralelo e tipos de cabo do utilizador ================= */
+// Tipos novos (ex.: H1VV-R, RZ1-K, FXV) ficam guardados neste computador e no próprio cabo (para abrir noutro computador).
+// Cada tipo usa as tabelas de Iz de um tipo base (isolamento PVC ou PEX, multipolar ou condutores isolados).
+const CTU_K="lc_ctypes_user";
+function ctuList(){try{const L=JSON.parse(localStorage.getItem(CTU_K)||"[]"); return Array.isArray(L)?L.filter(x=>x&&x.nome&&CTYPES[x.base]&&!CTYPES[x.base].nome):[]}catch(e){return []}}
+function ctuSave(L){try{localStorage.setItem(CTU_K,JSON.stringify(L.slice(0,80)))}catch(e){}}
+function ctuKey(nome){return "U_"+String(nome).toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function ctuReg(nome,base){nome=String(nome||"").trim(); if(!nome||!CTYPES[base]||CTYPES[base].nome)return null; const b=CTYPES[base], k=ctuKey(nome);
+ CTYPES[k]={n:nome+" (tabelas de "+b.n.split(" (")[0]+")",ins:b.ins,multi:b.multi,maxS:b.maxS,nome,base}; return k}
+function ctuAdd(nome,base){const k=ctuReg(nome,base); if(!k)return null; const L=ctuList().filter(x=>ctuKey(x.nome)!==k); L.unshift({nome:String(nome).trim(),base}); ctuSave(L); return k}
+function ctuDel(k){const t=CTYPES[k]; if(!t||!t.nome)return; ctuSave(ctuList().filter(x=>ctuKey(x.nome)!==k)); delete CTYPES[k]}
+function ctuEnsure(c){ if(c&&c.type&&!CTYPES[c.type]){ if(c.tname&&c.tbase&&ctuReg(c.tname,c.tbase)===c.type)return; c.type=(c.tbase&&CTYPES[c.tbase])?c.tbase:"XV"}}
+ctuList().forEach(x=>ctuReg(x.nome,x.base));
+function cabPar(c){const n=parseInt(c&&c.par,10); return n>1&&n<=8?n:1}
+// designação: nome do tipo do utilizador e «2x( … )» em paralelo
+{const _d=cabDesig; cabDesig=function(c,s){ctuEnsure(c); const t=CTYPES[c.type]; let d=t&&t.nome?_d({...c,type:t.base},s).replace(/^\S+/,t.nome):_d(c,s); const n=cabPar(c); return n>1?n+"x("+d+")":d}}
+{const _m=cabMethod; cabMethod=function(c){ctuEnsure(c); return _m.apply(this,arguments)}}
+{const _c=cabCalc; cabCalc=function(e){ if(e&&e.c)ctuEnsure(e.c); const r=_c.apply(this,arguments); const n=cabPar(r.c);
+ if(n>1)r.notes.push(`${n} cabos em paralelo: Iz e queda de tensão calculadas com ${n} vezes a secção. Nos circuitos agrupados conte cada cabo do paralelo como um circuito (RTIEBT 523.6).`); return r}}
+// Iz pela designação (unifilar): um tipo do utilizador lê-se como o seu tipo base
+{const _p=peIzOf; peIzOf=function(cabo,inst){let s=String(cabo||""), k=1; const pm=s.match(/^\s*(\d+)\s*[xX×]\s*\(\s*(.*?)\)?\s*$/); if(pm&&+pm[1]>1){k=+pm[1]; s=pm[2]}
+ const u=ctuList().find(x=>s.trim().toUpperCase().startsWith(x.nome.toUpperCase()));
+ if(u){const bn={VV:"VV",XV:"XV",XZ1:"XZ1",H05VVF:"H05VV-F",H07V:"H07V-R"}[u.base]||"XV", i=s.toUpperCase().indexOf(u.nome.toUpperCase()); s=s.slice(0,i)+bn+" "+s.slice(i+u.nome.length)}
+ const r=_p(s,inst); if(!r||k<2)return r; return {...r,Iz:r.Iz*k,par:k}}}
+// lista de cabos do unifilar: junta os tipos do utilizador
+{const _r=typeof uCabRefresh==="function"?uCabRefresh:null; if(_r)uCabRefresh=function(){_r.apply(this,arguments); const dl=$("uCabos"); if(!dl)return; const have=new Set([...dl.options].map(o=>o.value.toLowerCase()));
+ ctuList().forEach(x=>["3G2,5","5G6","5G16","3x35+2G16","3x70+2G35","3x120+2G70","3x185+2G95","3x240+2G120"].forEach(q=>{const v=x.nome+" "+q; if(!have.has(v.toLowerCase()))dl.insertAdjacentHTML("beforeend",`<option value="${uEsc(v)}">`)}))}}
+// diálogo do cabo: «+ Novo tipo de cabo…», apagar tipos do utilizador, n.º de cabos em paralelo
+{const _cd=cabDialog; cabDialog=function(init,cb,opt){ if(init)ctuEnsure(init);
+ const r=_cd.call(this,init,o=>{ if(o.type==="__new"){const k=ctuAdd(o.tnNome,o.tnBase); if(!k){toast("Indique o nome do novo tipo de cabo.",3000); o.type=(init&&init.type)||"XV"} else {o.type=k; toast("Tipo «"+CTYPES[k].nome+"» guardado para os próximos cabos.",3500)}}
+  delete o.tnNome; delete o.tnBase; const t=CTYPES[o.type]; if(t&&t.nome){o.tname=t.nome; o.tbase=t.base} else {delete o.tname; delete o.tbase}
+  if(cabPar(o)<=1)delete o.par; if(CAB_LAST){delete CAB_LAST.tnNome; delete CAB_LAST.tnBase; delete CAB_LAST.par; if(o.tname){CAB_LAST.tname=o.tname; CAB_LAST.tbase=o.tbase}}
+  return cb(o)},opt);
+ const b=$("mbox"), sel=b&&b.querySelector('select[data-k="type"]'); if(!sel)return r;
+ sel.insertAdjacentHTML("beforeend",'<option value="__new">+ Novo tipo de cabo (ex.: H1VV-R, RZ1-K)…</option>');
+ const bases=Object.entries(CTYPES).filter(([k,t])=>!t.nome).map(([k,t])=>`<option value="${k}" ${k==="VV"?"selected":""}>${uEsc(t.n)}</option>`).join("");
+ const box=document.createElement("div"); box.id="ctuBox"; box.style.cssText="display:none;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0 6px";
+ box.innerHTML=`<label>Nome do novo tipo (como aparece na designação)</label><input data-k="tnNome" placeholder="ex.: H1VV-R"><label>Isolamento / tabelas a usar (Iz)</label><select data-k="tnBase">${bases}</select><div class="small" style="margin-top:4px">Fica guardado neste computador para os próximos cabos, e no projeto.</div>`;
+ const del=document.createElement("div"); del.className="small"; del.style.cssText="display:none;margin:2px 0 6px"; del.innerHTML='<a href="#" id="ctuDel" style="color:var(--acc)">Apagar este tipo da lista</a>';
+ sel.after(box); box.after(del);
+ const upd=()=>{box.style.display=sel.value==="__new"?"block":"none"; del.style.display=CTYPES[sel.value]&&CTYPES[sel.value].nome?"block":"none"; if(sel.value==="__new"){const i=box.querySelector("input"); setTimeout(()=>i.focus(),0)}};
+ sel.addEventListener("change",upd); upd();
+ del.querySelector("a").onclick=ev=>{ev.preventDefault(); const k=sel.value; if(!confirm("Apagar o tipo «"+CTYPES[k].nome+"» da lista? Os cabos já desenhados mantêm-no.")) return; const nm=CTYPES[k].nome, bs=CTYPES[k].base; ctuDel(k); const o=sel.querySelector(`option[value="${k}"]`); if(o)o.remove(); sel.value=bs; upd(); toast("Tipo «"+nm+"» apagado da lista.",3000)};
+ // paralelo, a seguir à secção
+ const sec=b.querySelector('select[data-k="sec"]'); if(sec){const n=cabPar(init||{}); sec.insertAdjacentHTML("afterend",`<label>Cabos em paralelo (por fase)</label><select data-k="par">${[1,2,3,4,5,6,8].map(i=>`<option value="${i}" ${i===n?"selected":""}>${i===1?"1 (sem paralelo)":i+" cabos em paralelo, ex.: "+i+"x(3x120+2G70)"}</option>`).join("")}</select>`)}
+ return r}}
 
 /* ================= Arranque ================= */
 </script>
