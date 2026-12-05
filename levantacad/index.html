@@ -1941,9 +1941,14 @@ const CAB_DEF={circ:"",type:"XV",ph:"1F",comp:"pe",sec:"auto",inst:"B",grp:"1",t
 const fmtS=s=>String(s).replace(".",",");
 function cabMethod(c){const t=CTYPES[c.type]; if(c.inst==="A")return t.multi?"A2":"A1"; if(c.inst==="B")return t.multi?"B2":"B1"; return c.inst}
 function cabCond(c){ if(c.nc&&+c.nc>=2)return +c.nc; return c.ph==="3F"?(c.comp==="pe"?5:4):(c.comp==="pe"?3:2)}
-function cabDesig(c,s){const t=CTYPES[c.type], n=cabCond(c), S=fmtS(s);
- if(!t.multi)return (s<=6?"H07V-U":"H07V-R")+" "+n+"x"+S;
- const nm={VV:"VV",XV:"XV",XZ1:"XZ1",H05VVF:"H05VV-F"}[c.type]; return nm+" "+n+(c.comp==="pe"?"G":"x")+S}
+function cabSR(s){ if(s<=16)return s; if(s<=35)return 16; const h=s/2; return SECS.find(q=>q>=h)||s} // secção mínima da terra (RTIEBT, quadro 54F)
+function cabRed(c){return c.ph==="3F"&&!(c.nc&&+c.nc>=2)&&["pe","npe","n"].includes(c.red)?c.red:""}
+function cabSRof(c,s){const v=num(c.sr); return c.sr&&c.sr!=="auto"&&v>0?v:cabSR(s)}
+function cabDesig(c,s){const t=CTYPES[c.type], n=cabCond(c), S=fmtS(s), red=cabRed(c);
+ const nm=t.multi?{VV:"VV",XV:"XV",XZ1:"XZ1",H05VVF:"H05VV-F"}[c.type]:(s<=6?"H07V-U":"H07V-R");
+ if(red){const R=fmtS(cabSRof(c,s)); return nm+" "+(red==="pe"?"4x"+S+"+"+R+"G":red==="npe"?"3x"+S+"+2G"+R:"3x"+S+"+1x"+R)}
+ if(!t.multi)return nm+" "+n+"x"+S;
+ return nm+" "+n+(c.comp==="pe"?"G":"x")+S}
 function num(v){const x=parseFloat(String(v==null?"":v).replace(",",".")); return isFinite(x)?x:0}
 /* ================= Circuitos entre pisos: subidas / descidas ligadas pela referência ================= */
 // Duas «Chegada / subida de cabos» com a mesma etiqueta (S1, S2…) em plantas diferentes ligam o cabo de um piso ao do outro.
@@ -2011,6 +2016,11 @@ function cabCalc(e){const c={...CAB_DEF,...e.c}; const t=CTYPES[c.type]||CTYPES.
  if(Ib>0&&dT>lim)errs.push(`Queda de tensão ${fmtS(dT.toFixed(2))} % > ${lim} %`);
  if(s>smax)errs.push(`${CTYPES[c.type].n.split(" ")[0]} só até ${fmtS(smax)} mm².`);
  if(!auto&&s<smin)notes.push(`Secção abaixo do habitual para ${c.uso==="ilum"?"iluminação":"tomadas/força"} (${fmtS(smin)} mm²).`);
+ if(c.red&&c.ph!=="3F")notes.push("Neutro e terra reduzidos só se aplicam a circuitos trifásicos: o cabo fica com todos os condutores iguais.");
+ {const red=cabRed(c); if(red){const sr=cabSRof(c,s);
+  if(sr>s)errs.push(`Secção reduzida (${fmtS(sr)} mm²) maior do que a das fases (${fmtS(s)} mm²).`);
+  if(red!=="pe"){ if(s<=16)errs.push("Neutro reduzido só é permitido com fases acima de 16 mm² em cobre (RTIEBT 524.2.3)."); else if(sr<16)errs.push("O neutro reduzido não pode ter menos de 16 mm² (RTIEBT 524.2.3)."); else notes.push("Neutro reduzido: confirme que a carga é equilibrada, sem harmónicas relevantes, e que o neutro fica protegido (RTIEBT 524.2.3).")}
+  if(red!=="n"&&sr<cabSR(s))notes.push(`Terra de ${fmtS(sr)} mm² abaixo do quadro 54F (${fmtS(cabSR(s))} mm²): só é válida se for justificada pelo cálculo da secção 543.1.1.`)}}
  return {c,L,Ib,In,Iz,Izc,fT,fG,meth,s,dU,dT,lim,errs,notes,desig:cabDesig(c,s),ok:!errs.length}}
 function cabLabel(e,r){r=r||cabCalc(e); return (e.c.circ?e.c.circ+" · ":"")+r.desig+(e.c.desc?" ("+e.c.desc+")":"")}
 
@@ -2031,6 +2041,8 @@ function cabDialog(init,cb,opt){const c={...CAB_DEF,...init}; CAB_MODE=opt&&opt.
   {k:"type",l:"Tipo de cabo",type:"select",v:c.type,opts:opts(Object.fromEntries(Object.entries(CTYPES).map(([k,t])=>[k,t.n])))},
   {k:"ph",l:"Alimentação",type:"select",v:c.ph,opts:[["1F","Monofásico 230 V"],["3F","Trifásico 400 V"]]},
   {k:"comp",l:"Condutores",type:"select",v:c.comp,opts:[["pe","Com terra (3G mono / 5G tri)"],["nope","Sem terra (2x mono / 4x tri c/ neutro)"]]},
+  {k:"red",l:"Neutro e terra reduzidos (só trifásico, fases acima de 16 mm²)",type:"select",v:c.red||"",opts:[["","Não, todos com a secção das fases"],["npe","Neutro e terra reduzidos (ex.: 3x35+2G16)"],["pe","Só a terra reduzida (ex.: 4x35+16G)"],["n","Só o neutro reduzido, sem terra (ex.: 3x35+1x16)"]]},
+  {k:"sr",l:"Secção do neutro / terra reduzidos (mm²)",type:"select",v:String(c.sr||"auto"),opts:[["auto","Automática (terra pelo quadro 54F: até 35 mm² fica 16, acima metade da fase)"],...SECS.map(s=>[String(s),fmtS(s)+" mm²"])]},
   {k:"nc",l:"N.º de condutores (em comandos: fase, viajantes, retorno; vazio = automático)",type:"select",v:String(c.nc||""),opts:[["","Automático"],...Array.from({length:23},(_,i)=>String(i+2)).map(n=>[n,n+" condutores"])]},
   {k:"desc",l:"Função do troço (ex.: alimentação, viajantes, retorno)",v:c.desc||""},
   {k:"sec",l:"Secção (mm²)",type:"select",v:String(c.sec),opts:[["auto","Automática (mínima que cumpre)"],...SECS.map(s=>[String(s),fmtS(s)+" mm²"])]},
@@ -2046,7 +2058,7 @@ function cabDialog(init,cb,opt){const c={...CAB_DEF,...init}; CAB_MODE=opt&&opt.
   {k:"du0",l:"Queda de tensão a montante (%), usada só se o cabo não estiver num esquema unifilar",v:c.du0},
   {k:"extra",l:"Comprimento extra: subidas, descidas, folga (m)",v:c.extra},
   {k:"lab",l:"Escrever a designação no desenho",type:"check",v:c.lab}
- ],o=>{CAB_LAST={...o}; ["circ","p","ib","extra","kind","nc","desc"].forEach(k=>delete CAB_LAST[k]); if(!o.nc)delete o.nc; if(!o.desc)delete o.desc;
+ ],o=>{CAB_LAST={...o}; ["circ","p","ib","extra","kind","nc","desc","red","sr"].forEach(k=>delete CAB_LAST[k]); if(!o.nc)delete o.nc; if(!o.desc)delete o.desc; if(!o.red){delete o.red; delete o.sr} else if(o.sr==="auto")delete o.sr;
   if(CAB_MODE==="cable"){const nm=String(o.circ||"").trim().toLowerCase(), A=allCircs(), f=nm?(A.find(x=>x.pl===S.doc&&circName(x.ci).toLowerCase()===nm)||A.find(x=>circName(x.ci).toLowerCase()===nm)):null; if(f)o.cid=f.ci.id; else delete o.cid}
   cb(o)},'<div class="small" style="padding:0 0 6px">Iz pelas tabelas da IEC 60364-5-52 (cobre). Queda de tensão com ρ = 0,0225 Ω·mm²/m e λ = 0,08 mΩ/m.</div>'+(CAB_MODE==="circ"?'<div class="small" style="padding:0 0 6px"><b>Circuito:</b> estes dados (cabo principal e proteção) vão para o esquema unifilar. O comprimento é o dos cabos que desenhar com este nome; até lá é estimado.</div>':'')); cabDialogCircList()}
 let CAB_LAST={};
@@ -4115,9 +4127,15 @@ function cabSec(cabo){const c0=String(cabo||"");
  {const u=c0.match(/(\d+)\s*[xX×]\s*1\s*[xX×]\s*(\d+(?:[.,]\d+)?)/); if(u){const pm=c0.match(/^\D*?(\d+)\s*[xX×]\s*\(/), k=pm?+pm[1]:1, sn=uN(u[2]); const nn=c0.match(/\+\s*1\s*[xX×]\s*(\d+(?:[.,]\d+)?)/), pe=c0.match(/\+\s*(\d+(?:[.,]\d+)?)\s*G/i);
   if(sn>0)return {n:+u[1]+(nn?1:0),s:sn*k,spe:(pe?uN(pe[1]):nn?uN(nn[1]):sn)*k,par:k}}}
  // cabos multipolares em paralelo: «2x(XV 4x240+120G)»
- {const pm=c0.match(/^\s*(\d+)\s*[xX×]\s*\(/); if(pm){const r=cabSec0(c0.slice(pm[0].length)); if(r){const k=+pm[1]; return {...r,s:r.s*k,spe:r.spe*k,par:k}}}}
+ {const pm=c0.match(/^\s*(\d+)\s*[xX×]\s*\(/); if(pm){const r=cabSec0(c0.slice(pm[0].length)); if(r){const k=+pm[1]; return {...r,s:r.s*k,spe:r.spe*k,sn:(r.sn||r.s)*k,par:k}}}}
  return cabSec0(cabo)}
-function cabSec0(cabo){const m=String(cabo||"").match(/(\d+)\s*[GgxX×]\s*(\d+(?:[.,]\d+)?)/); if(!m)return null; const s=uN(m[2]); if(!(s>0))return null; const pe=String(cabo).match(/\+\s*(\d+(?:[.,]\d+)?)\s*G/i); return {n:+m[1],s,spe:pe?uN(pe[1]):s}}
+function cabSec0(cabo){const t=String(cabo||""), m=t.match(/(\d+)\s*[GgxX×]\s*(\d+(?:[.,]\d+)?)/); if(!m)return null; const s=uN(m[2]); if(!(s>0))return null;
+ // condutores reduzidos depois do «+»: «3x35+2G16» (neutro e terra), «4x35+16G» ou «4x35+1G16» (só a terra), «3x35+1x16» (só o neutro)
+ let n=+m[1], spe=s, sn=s; const r=t.slice(m.index+m[0].length);
+ const a=r.match(/\+\s*(\d+)\s*G\s*(\d+(?:[.,]\d+)?)/i), b=a?null:r.match(/\+\s*(\d+(?:[.,]\d+)?)\s*G(?!\s*\d)/i), c=r.match(/\+\s*(\d+)\s*[xX×]\s*(\d+(?:[.,]\d+)?)/);
+ if(a){const k=+a[1], q=uN(a[2]); n+=k; if(q>0){spe=q; if(k>=2)sn=q}} else if(b){const q=uN(b[1]); n+=1; if(q>0)spe=q}
+ if(c){const k=+c[1], q=uN(c[2]); n+=k; if(q>0)sn=q}
+ return {n,s,spe,sn}}
 function cabById(id){ if(id==null)return null; for(const p of (PROJ?PROJ.plantas:[S.doc])){const c=p.ents.find(e=>e.id===id&&e.t==="cable"); if(c)return c} const f=allCircs().find(x=>x.ci.id===id); if(f)return circV(f.ci,f.pl); return null}
 function uKs(q){const k=uN(q.ks); return k>0&&k<=1?k:1}
 function uUso(leaf){const c=cabById(leaf.circ.src); if(c)return (c.c&&c.c.uso==="ilum")?"ilum":"out"; return /ilumina/i.test(leaf.circ.des||"")?"ilum":"out"}
@@ -7583,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="49", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="50", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
