@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="50", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="51", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7712,6 +7712,28 @@ function peBar(){const w=$("wrap"); if(!w||!S.doc)return; let b=$("pebar"); cons
 CMDS.push({id:"edplanta",n:"Editar a planta de fundo (abrir o bloco)…",g:"Modificar",a:["EDPLANTA","REFEDIT","BEDIT PLANTA"],f:()=>peDialog()},
  {id:"fimplanta",n:"Terminar a edição da planta (fechar o bloco)",g:"Modificar",a:["FIMPLANTA","REFCLOSE"],f:()=>peEnd()});
 setTimeout(()=>{try{plEnsure(); refreshLayers(); peBar()}catch(e){}},0);
+
+/* ================= v51: subida / descida de cabos com sentido ================= */
+// O símbolo «Chegada / subida de cabos» passa a mostrar o sentido (convenção IEC 60617): ponto no sítio do furo e seta para onde a
+// canalização vai a partir deste piso. Sobe: seta para cima e para a direita. Desce: seta para baixo e para a esquerda. Passa: as duas.
+// Em «Automático» o sentido vem da cota da planta onde está a subida com a mesma referência (S1, S2…).
+SYMOPT.subida=[{k:"dir",l:"Sentido",type:"select",opts:[["auto","Automático (pela cota da planta ligada)"],["sobe","Sobe (canalização ascendente)"],["desce","Desce (canalização descendente)"],["passa","Passa (sobe e desce)"]],d:"auto"}];
+SYM.subida.opts="subida"; SYM.subida.n="Subida / descida de cabos";
+const RIS_G=(()=>{const L=.2, h=.075, w=.032, d=Math.SQRT1_2;
+ const arm=s=>{const T=[s*L*d,s*L*d], B=[T[0]-s*h*d,T[1]-s*h*d], P=[-d,d]; return [["l",0,0,T[0],T[1]],["f",[T,[B[0]+P[0]*w,B[1]+P[1]*w],[B[0]-P[0]*w,B[1]-P[1]*w]]]]};
+ const dot=["fc",0,0,.028];
+ return {sobe:[dot,...arm(1)], desce:[dot,...arm(-1)], passa:[dot,...arm(1),...arm(-1)]}})();
+const RIS_C=new Map();
+function riserDir(e){const o=symOptVal(e); if(o.dir&&o.dir!=="auto")return o.dir; if(!PROJ)return "";
+ const k=e.id+":"+LC_VER; if(RIS_C.has(k))return RIS_C.get(k); if(RIS_C.size>2000)RIS_C.clear();
+ const pl=plantaOf(e)||S.doc, ref=riserRef(e); let up=false, dn=false;
+ if(ref)PROJ.plantas.forEach(p2=>{ if(p2===pl||p2.diag||plFloor(p2)===plFloor(pl))return; if(risersOf(p2).some(x=>riserRef(x)===ref)){const fd=floorDelta(pl,p2); if(fd.up===true)up=true; else if(fd.up===false)dn=true}});
+ const r=up&&dn?"passa":up?"sobe":dn?"desce":""; RIS_C.set(k,r); return r}
+{const _g=symG; symG=function(e){ if(e&&e.sym==="subida"){const d=riserDir(e); if(d)return RIS_G[d]; return SYM.subida.g} return _g.apply(this,arguments)}}
+{const _b=symBlk; symBlk=function(e){ if(e&&e.sym==="subida"){const d=riserDir(e); return "SUBIDA"+(d?"_"+d.toUpperCase():"")} return _b.apply(this,arguments)}}
+// texto junto da subida: com sentido manual e sem planta ligada também diz «sobe» / «desce»
+{const _n=riserNote; riserNote=function(r,pl){const t=_n.apply(this,arguments); if(t)return t; const d=symOptVal(r).dir;
+ return d==="sobe"?"↑ sobe":d==="desce"?"↓ desce":d==="passa"?"↕ sobe e desce":""}}
 
 /* ================= Arranque ================= */
 </script>

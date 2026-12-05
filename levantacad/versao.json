@@ -1,1 +1,1 @@
-{"versao":"50","data":"2026-12-05","notas":"Cabos com neutro e terra reduzidos (ex.: XV 3x35+2G16, 4x35+16G, 3x35+1x16) no diálogo do cabo/circuito, com verificação RTIEBT 524.2.3 e quadro 54F. No unifilar, designações como 3x35+2G16 passam a ser lidas corretamente nos cálculos."}
+{"versao":"51","data":"2026-12-05","notas":"Subida / descida de cabos com sentido: ponto no furo e seta para onde a canalização vai (sobe, desce ou sobe e desce). Automático pela cota da planta com a mesma referência, ou escolhido nas opções do símbolo."}
