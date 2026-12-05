@@ -1532,7 +1532,7 @@ function rtab(k){RT.cur=k; document.querySelectorAll("#rtabs button").forEach(b=
 function lockSet(list,on){ if(!list.length)return; pushUndo(); list.forEach(e=>{ if(on)e.locked=true; else delete e.locked}); if(on)S.sel.clear(); rebuildIndex(); refreshProps(); saveLocal(); draw();
  toast(on?list.length+" objeto(s) bloqueado(s): não se selecionam nem se mexem. Botão direito em cima para desbloquear.":list.length+" objeto(s) desbloqueado(s).",3500)}
 function selSimilar(sel){const key=e=>e.t+"|"+e.layer+"|"+(e.t==="sym"?e.sym:"")+"|"+(e.t==="pl"&&e.esp?"esp":""); const ks=new Set(sel.map(key)); S.sel=new Set(S.doc.ents.filter(e=>ks.has(key(e))&&layerOf(e).visible&&!layerOf(e).locked&&!e.locked)); refreshProps(); draw(); toast(S.sel.size+" objeto(s) selecionados.",2000)}
-function propCopy(e){const cabLab=e.t==="cable"&&e.c&&e.c.lab===false; S.propClip={layer:e.layer,col:e.col,lt:e.lt,lw:e.lw,tr:e.tr,exist:e.exist,lbHide:e.lbHide||cabLab||undefined,lbOff:e.lbOff?[...e.lbOff]:undefined,lbRot:e.lbRot,label:e.t==="sym"?(e.label||""):undefined,src:e.t}}
+function propCopy(e){const cabLab=e.t==="cable"&&e.c&&e.c.lab===false; S.propClip={layer:e.layer,col:e.col,lt:e.lt,lw:e.lw,tr:e.tr,exist:e.exist,lbHide:e.lbHide||cabLab||undefined,lbOff:e.lbOff?[...e.lbOff]:undefined,lbRot:e.lbRot,lbS:e.lbS,lbCol:e.lbCol,label:e.t==="sym"?(e.label||""):undefined,src:e.t}}
 const PP_GROUPS=[["layer","Camada"],["col","Cor"],["lt","Tipo de linha"],["lw","Espessura"],["tr","Transparência"],["exist","Existente (azul)"],["lbv","Etiqueta: visível ou escondida"],["lbp","Etiqueta: posição e rotação"],["lbt","Etiqueta: texto (nome do quadro ou do símbolo)"]];
 function propPaste(){const c=S.propClip; if(!c||!S.sel.size)return; let last={}; try{last=JSON.parse(localStorage.getItem("lc_ppSel")||"{}")}catch(e){}
  const def=k=>last[k]!=null?last[k]:k!=="lbt";
@@ -1540,7 +1540,7 @@ function propPaste(){const c=S.propClip; if(!c||!S.sel.size)return; let last={};
   try{localStorage.setItem("lc_ppSel",JSON.stringify(o))}catch(e){}
   pushUndo(); S.sel.forEach(e=>{ ["col","lt","lw","tr","exist"].forEach(k=>{ if(!o[k])return; if(c[k]==null)delete e[k]; else e[k]=c[k]}); if(o.layer&&c.layer)e.layer=c.layer;
    if(o.lbv){ if(c.lbHide)e.lbHide=true; else {delete e.lbHide; if(e.t==="cable"&&e.c&&e.c.lab===false)e.c.lab=true}}
-   if(o.lbp){ if(c.lbOff)e.lbOff=[...c.lbOff]; else delete e.lbOff; if(c.lbRot!=null)e.lbRot=c.lbRot; else delete e.lbRot}
+   if(o.lbp){ if(c.lbOff)e.lbOff=[...c.lbOff]; else delete e.lbOff; if(c.lbRot!=null)e.lbRot=c.lbRot; else delete e.lbRot; if(c.lbS)e.lbS=c.lbS; else delete e.lbS; if(c.lbCol)e.lbCol=c.lbCol; else delete e.lbCol}
    if(o.lbt&&e.t==="sym"&&c.label!=null)e.label=c.label});
   rebuildIndex(); refreshQty(); refreshProps(); saveLocal(); draw(); toast("Propriedades coladas em "+S.sel.size+" objeto(s).",2000)},'<div class="small" style="margin-bottom:6px">Escolha o que passar do objeto copiado para a seleção. A escolha fica lembrada.</div>')}
 function refreshProps(){const P=$("props"); const sel=[...S.sel];
@@ -1560,7 +1560,7 @@ function refreshProps(){const P=$("props"); const sel=[...S.sel];
  { const lab=sel.filter(e=>(e.t==="sym"&&e.label)||e.t==="cable"); if(lab.length){const vis=lab.every(e=>!e.lbHide&&!(e.t==="cable"&&e.c&&e.c.lab===false)), some=lab.some(e=>!e.lbHide&&!(e.t==="cable"&&e.c&&e.c.lab===false));
   h+=`<div class="row"><label>Etiqueta visível</label><input type="checkbox" id="pLbV" ${vis?"checked":""} data-mix="${!vis&&some?1:""}"></div>`; const lr=selSame(lab,e=>e.lbRot==null?"":String(Math.round(+e.lbRot*10)/10));
   h+=`<div class="row"><label>Rotação da etiqueta (°)</label><input type="number" step="1" id="pLbA" value="${lr===MIX?"":uEsc(lr)}" placeholder="${lr===MIX?"(várias)":"automática"}"></div><div class="pbtns"><button id="pLbL" title="Roda a etiqueta 90° no sentido contrário ao dos ponteiros">↺ 90°</button><button id="pLbH" title="A etiqueta fica na horizontal no ecrã (útil com a vista rodada)">Na horizontal</button>${lab.some(e=>e.lbRot!=null)?'<button id="pLbZ" title="Volta à rotação automática">Automática</button>':""}</div>`;
-  if(lab.some(e=>e.lbOff))h+=`<div class="pbtns"><button id="pLbR" title="A etiqueta volta ao sítio automático">Repor posição da etiqueta</button></div>`}}
+  h+=lbPropsHTML(lab); if(lab.some(e=>e.lbOff))h+=`<div class="pbtns"><button id="pLbR" title="A etiqueta volta ao sítio automático">Repor posição da etiqueta</button></div>`}}
  h+=`<div class="pbtns"><button id="pLock" title="Os objetos bloqueados ficam à vista mas não se selecionam nem se mexem; desbloqueia-se com o botão direito em cima deles">🔒 Bloquear</button></div>`;
  h+=`<div class="pbtns"><button id="pSim" title="Seleciona todos os objetos do mesmo tipo e da mesma camada (e o mesmo símbolo)">Semelhantes</button>${one?`<button id="pCpP" title="Guarda camada, cor, tipo de linha, espessura e transparência deste objeto">Copiar prop.</button>`:""}${S.propClip?`<button id="pPsP" title="Aplica as propriedades copiadas à seleção">Colar prop.</button>`:""}</div>`;
  if(one){const m=v=>(v*S.doc.unit).toFixed(3), num=(id,l,v,st)=>`<div class="row"><label>${l}</label><input type="number" step="${st||0.01}" id="${id}" value="${v}"></div>`;
@@ -1606,7 +1606,7 @@ function refreshProps(){const P=$("props"); const sel=[...S.sel];
   if($("pLbR"))$("pLbR").onclick=()=>{pushUndo(); sel.forEach(e=>delete e.lbOff); refreshProps(); saveLocal(); draw()};
   const labs=sel.filter(e=>(e.t==="sym"&&e.label)||e.t==="cable"), lbSet=f=>{pushUndo(); labs.forEach(e=>{const v=f(e); if(v==null)delete e.lbRot; else e.lbRot=Math.round((((v%360)+540)%360-180)*100)/100}); refreshProps(); saveLocal(); draw()}, cur=e=>{const L=labelOf(e)||{}; return e.lbRot!=null?+e.lbRot:(L.rot||0)};
   if($("pLbA"))$("pLbA").onchange=ev=>{const t=String(ev.target.value).trim().replace(",","."); lbSet(()=>t===""?null:(parseFloat(t)||0))};
-  if($("pLbL"))$("pLbL").onclick=()=>lbSet(e=>cur(e)+90); if($("pLbH"))$("pLbH").onclick=()=>lbSet(()=>VR()*180/Math.PI); if($("pLbZ"))$("pLbZ").onclick=()=>lbSet(()=>null)}
+  if($("pLbL"))$("pLbL").onclick=()=>lbSet(e=>cur(e)+90); if($("pLbH"))$("pLbH").onclick=()=>lbSet(()=>VR()*180/Math.PI); if($("pLbZ"))$("pLbZ").onclick=()=>lbSet(()=>null); lbPropsWire(labs)}
  if($("pCpP"))$("pCpP").onclick=()=>{const e=one; propCopy(e); toast("Propriedades copiadas. Selecione outros objetos e use «Colar prop.».",3000); refreshProps()};
  if($("pPsP"))$("pPsP").onclick=()=>propPaste();
  if(one&&one.t==="line"){const L0=()=>Math.hypot(one.x2-one.x1,one.y2-one.y1), A0=()=>Math.atan2(one.y2-one.y1,one.x2-one.x1);
@@ -1758,12 +1758,12 @@ function exportDXF(opts){
   if(e.t==="cable"&&e.taps){const r=tapR(); e.taps.forEach(i=>{const v=e.pts[i]; if(!v||i>=e.pts.length-1)return; w(0,"POLYLINE");w(8,lay);col(e);w(66,1);w(10,0);w(20,0);w(30,0);w(70,1);w(40,r);w(41,r);
    [[v[0]-r/2,v[1]],[v[0]+r/2,v[1]]].forEach(q=>{w(0,"VERTEX");w(8,lay);w(10,q[0]);w(20,q[1]);w(30,0);w(42,1)}); w(0,"SEQEND");w(8,lay)})}
   if(e.t==="cable"||e.t==="line"||e.t==="pl"){cabTicks(e).forEach(([a,b])=>{w(0,"LINE");w(8,lay);col(e);w(10,a[0]);w(20,a[1]);w(30,0);w(11,b[0]);w(21,b[1]);w(31,0)}); const tt=cabTickText(e); if(tt){w(0,"TEXT");w(8,lay);col(e);w(10,tt.x);w(20,tt.y);w(30,0);w(40,tt.h);w(1,tt.s);w(50,tt.rot);w(72,1);w(11,tt.x);w(21,tt.y);w(31,0);w(73,2)}}
-  if(e.t==="cable"){const p=labelOf(e,true); if(p){w(0,"TEXT");w(8,lay);col(e);w(10,p.x);w(20,p.y);w(30,0);w(40,p.h);w(1,dxfStr(p.txt));w(50,p.rot)}}
+  if(e.t==="cable"){const p=labelOf(e,true); if(p){w(0,"TEXT");w(8,lay);col(e.lbCol?{...e,exist:false,col:e.lbCol}:e);w(10,p.x);w(20,p.y);w(30,0);w(40,p.h);w(1,dxfStr(p.txt));w(50,p.rot)}}
   if(e.t==="circle"){w(0,"CIRCLE");w(8,lay);col(e);w(10,e.x);w(20,e.y);w(30,0);w(40,e.r)}
   else if(e.t==="arc"){w(0,"ARC");w(8,lay);col(e);w(10,e.x);w(20,e.y);w(30,0);w(40,e.r);w(50,((e.a0%360)+360)%360);w(51,((e.a1%360)+360)%360)}
   else if(e.t==="text"){String(e.s).split("\n").forEach((ln,j)=>{const r=(e.rot||0)*Math.PI/180, dy=-j*e.h*(e.ls||1.6), X=e.x-Math.sin(r)*dy, Y=e.y+Math.cos(r)*dy; w(0,"TEXT");w(8,lay);col(e);w(10,X);w(20,Y);w(30,0);w(40,e.h);w(1,dxfStr(ln));w(50,e.rot||0); if(e.wf>0&&e.wf!==1)w(41,e.wf); if(e.ha==="c"||e.ha==="r"){w(72,e.ha==="c"?1:2);w(11,X);w(21,Y);w(31,0)}})}
   else if(e.t==="sym"){w(0,"INSERT");w(8,lay);col(e);w(2,"LC_"+symBlk(e));w(10,e.x);w(20,e.y);w(30,0);w(41,(e.scale||1)*(e.flip?-1:1));w(42,e.scale||1);w(43,1);w(50,e.rot||0);
-   {const L=labelOf(e,true); if(L){const kk=k*(e.scale||1); w(0,"TEXT");w(8,lay);col(e);w(10,L.x);w(20,L.y);w(30,0);w(40,.12*kk);w(1,dxfStr(L.s||e.label));w(50,L.rot||0)}}}
+   {const L=labelOf(e,true); if(L){const kk=k*(e.scale||1); w(0,"TEXT");w(8,lay);col(e.lbCol?{...e,exist:false,col:e.lbCol}:e);w(10,L.x);w(20,L.y);w(30,0);w(40,.12*kk*(+e.lbS>0?+e.lbS:1));w(1,dxfStr(L.s||e.label));w(50,L.rot||0)}}}
  });
  if(fx&&fx.bundles.length){const P=fxPrims(fx); P.L.forEach(l=>{const lay=dxfStr(l.e.layer); w(0,"LINE");w(8,lay);col(l.e);w(10,l.a[0]);w(20,l.a[1]);w(30,0);w(11,l.b[0]);w(21,l.b[1]);w(31,0)});
   P.T.forEach(t=>{const lay=dxfStr(t.e.layer); w(0,"TEXT");w(8,lay);col(t.e);w(10,t.x);w(20,t.y);w(30,0);w(40,t.h);w(1,dxfStr(t.s));w(50,t.rot);w(72,1);w(11,t.x);w(21,t.y);w(31,0);w(73,2)})}
@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="52", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="53", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7782,6 +7782,47 @@ function cabPar(c){const n=parseInt(c&&c.par,10); return n>1&&n<=8?n:1}
  const sec=b.querySelector('select[data-k="sec"]'); if(sec){const n=cabPar(init||{}); sec.insertAdjacentHTML("afterend",`<label>Cabos em paralelo (por fase)</label><select data-k="par">${[1,2,3,4,5,6,8].map(i=>`<option value="${i}" ${i===n?"selected":""}>${i===1?"1 (sem paralelo)":i+" cabos em paralelo, ex.: "+i+"x(3x120+2G70)"}</option>`).join("")}</select>`)}
  return r}}
 
+/* ================= v53: etiquetas de cabos e símbolos: tamanho, cor e texto ================= */
+// e.lbS = fator de tamanho, e.lbCol = cor própria, e.lbTxt = texto escrito à mão (só cabos; vazio = designação automática).
+// A posição continua a mudar-se arrastando o losango da etiqueta (com o objeto selecionado) e a rotação nas Propriedades.
+{const _l=labelOf; labelOf=function(e,forPlot){const L=_l.apply(this,arguments); if(!L||!e)return L;
+ const k=+e.lbS; if(k>0&&k!==1)L.h*=k;
+ if(e.t==="cable"&&e.lbTxt){L.txt=e.lbTxt; L.s=(L.ok===false?"⚠ ":"")+e.lbTxt}
+ if(e.lbCol)L.lbCol=e.lbCol; return L}}
+{const _dt=drawText; drawText=function(e,col){ if(e&&e.lbCol&&col!=="#ef4444")col=e.lbCol; return _dt.call(this,e,col)}}
+function lbPropsHTML(lab){const same=f=>{const v=lab.map(f); return v.every(x=>x===v[0])?v[0]:null};
+ const s=same(e=>e.lbS>0?Math.round(e.lbS*100):100), c=same(e=>e.lbCol||""), cabs=lab.filter(e=>e.t==="cable"), t=cabs.length?same(e=>e.lbTxt||""):null;
+ let h=`<div class="row"><label>Tamanho da etiqueta (%)</label><input type="number" step="10" min="10" id="pLbS" value="${s==null?"":s}" placeholder="${s==null?"(vários)":"100"}"></div>`;
+ h+=`<div class="row"><label>Cor da etiqueta</label><input type="color" id="pLbC" value="${c||"#ffffff"}" style="height:26px;padding:1px">${lab.some(e=>e.lbCol)?'<button id="pLbCx" title="A etiqueta volta à cor do objeto">Do objeto</button>':""}</div>`;
+ if(cabs.length)h+=`<div class="row"><label>Texto da etiqueta</label><input id="pLbT" value="${uEsc(t||"")}" placeholder="${t==null?"(vários)":"automático (designação)"}"></div>`;
+ return h+`<div class="small" style="margin:2px 0 6px;opacity:.8">Para mudar a posição: selecione e arraste o losango da etiqueta.</div>`}
+function lbPropsWire(lab){const set=f=>{pushUndo(); lab.forEach(f); saveLocal(); draw(); refreshProps()};
+ if($("pLbS"))$("pLbS").onchange=ev=>{const v=parseFloat(String(ev.target.value).replace(",",".")); set(e=>{ if(v>0&&v!==100)e.lbS=Math.round(v)/100; else delete e.lbS})};
+ if($("pLbC"))$("pLbC").onchange=ev=>{const v=ev.target.value; set(e=>e.lbCol=v)};
+ if($("pLbCx"))$("pLbCx").onclick=()=>set(e=>delete e.lbCol);
+ if($("pLbT"))$("pLbT").onchange=ev=>{const v=String(ev.target.value).trim(); set(e=>{ if(e.t!=="cable")return; if(v)e.lbTxt=v; else delete e.lbTxt})}}
+// janela «Etiqueta…»: botão no cabo e duplo clique em cima da etiqueta
+function lbHit(x,y){let best=null; for(const e of S.doc.ents){ if((e.t!=="cable"&&!(e.t==="sym"&&e.label))||e.locked||!layerOf(e).visible)continue; const L=labelOf(e); if(!L)continue;
+ const r=(L.rot||0)*Math.PI/180, dx=x-L.x, dy=y-L.y, u=dx*Math.cos(r)+dy*Math.sin(r), v=-dx*Math.sin(r)+dy*Math.cos(r), w=L.h*.62*String(L.s||"").length;
+ if(u>=-L.h*.3&&u<=w+L.h*.3&&v>=-L.h*.5&&v<=L.h*1.4){best=e; break}} return best}
+function lbDialog(e){const L=labelOf(e)||{}, cab=e.t==="cable";
+ xDlg("Etiqueta "+(cab?"do cabo":"do símbolo"),
+  (cab?`<label>Texto (vazio = designação automática)</label><input id="ldT" value="${uEsc(e.lbTxt||"")}" placeholder="${uEsc(cab?cabLabel(e):"")}">`:`<label>Texto</label><input id="ldT" value="${uEsc(e.label||"")}">`)+
+  `<label>Tamanho (%)</label><input id="ldS" type="number" step="10" min="10" value="${e.lbS>0?Math.round(e.lbS*100):100}">
+  <label>Cor</label><div style="display:flex;gap:8px;align-items:center"><input id="ldC" type="color" value="${e.lbCol||"#ffffff"}" style="height:30px;width:70px;padding:1px"><label class="chk" style="margin:0"><input id="ldCx" type="checkbox" ${e.lbCol?"":"checked"}> Cor do objeto</label></div>
+  <label>Rotação (°, vazio = automática)</label><input id="ldR" type="number" step="1" value="${e.lbRot!=null?Math.round(+e.lbRot*10)/10:""}">
+  <label class="chk"><input id="ldP" type="checkbox"> Repor a posição automática</label>
+  <div class="small" style="margin-top:6px">Para mover a etiqueta: selecione o ${cab?"cabo":"símbolo"} e arraste o losango laranja da etiqueta.</div>`,
+  b=>{pushUndo(); const t=b.querySelector("#ldT").value.trim(), s=parseFloat(b.querySelector("#ldS").value), r=b.querySelector("#ldR").value.trim();
+   if(cab){ if(t)e.lbTxt=t; else delete e.lbTxt} else if(t)e.label=t;
+   if(s>0&&s!==100)e.lbS=Math.round(s)/100; else delete e.lbS;
+   if(b.querySelector("#ldCx").checked)delete e.lbCol; else e.lbCol=b.querySelector("#ldC").value;
+   if(r==="")delete e.lbRot; else e.lbRot=parseFloat(r.replace(",","."))||0;
+   if(b.querySelector("#ldP").checked)delete e.lbOff; if(cab&&e.c&&e.c.lab===false)e.c.lab=true; delete e.lbHide;
+   saveLocal(); refreshProps(); draw()},"Aplicar");
+ const c=$("ldC"); if(c)c.oninput=()=>{$("ldCx").checked=false}}
+{const _od=onDblEdit; onDblEdit=function(x,y){ if(S.tool==="select"){const e=lbHit(x,y); if(e){lbDialog(e); return}} return _od.apply(this,arguments)}}
+{const _rp=refreshProps; refreshProps=function(){const r=_rp.apply(this,arguments); const b=$("pCab"); if(b&&!$("pLbD")){const one=[...S.sel][0]; b.insertAdjacentHTML("afterend",'<button id="pLbD" style="flex:1" title="Texto, tamanho, cor e rotação da etiqueta (ou duplo clique em cima dela)">Etiqueta…</button>'); $("pLbD").onclick=()=>lbDialog(one)} return r}}
 /* ================= Arranque ================= */
 </script>
 
