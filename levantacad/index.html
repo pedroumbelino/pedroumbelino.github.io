@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="53", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="54", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7609,8 +7609,8 @@ async function updFetch(){const r=await fetch(LC_URL+"versao.json?t="+Date.now()
 async function updCheck(manual,startup){let v; try{v=await updFetch()}catch(e){ if(manual)toast("Sem ligação à internet: não deu para procurar atualizações.",3500); return null}
  UPD.last=Date.now(); updSave(); if(!(+v.versao>+LC_VERSAO)){ if(manual)toast("Já tem a versão mais recente (v"+LC_VERSAO+").",3000); return v}
  if(startup&&UPD.auto&&!updLocal()&&!LC_DIRTY&&$("modal").style.display!=="flex"&&!(UPD.tried&&UPD.tried.v===v.versao&&Date.now()-UPD.tried.t<30*60e3)){UPD.tried={v:v.versao,t:Date.now()}; updSave(); toast("A atualizar o LevantaCAD para a v"+v.versao+"…",4000); setTimeout(()=>updApply(v),800); return v}
- if(manual)updDialog(v); else updBanner(v); return v}
-function updNotes(v){const N=(v.notas||[]).map(n=>`<li>${uEsc(n)}</li>`).join(""); return N?`<ul style="margin:6px 0 0 18px;padding:0">${N}</ul>`:""}
+ try{ if(manual)updDialog(v); else updBanner(v)}catch(e){ if(manual)toast("Há uma versão nova (v"+v.versao+"), mas a janela falhou: "+e.message,6000)} return v}
+function updNotes(v){const a=v.notas, N=(Array.isArray(a)?a:a?[String(a)]:[]).map(n=>`<li>${uEsc(String(n))}</li>`).join(""); return N?`<ul style="margin:6px 0 0 18px;padding:0">${N}</ul>`:""}
 function updDialog(v){const loc=updLocal();
  xDlg("Atualização disponível",`<div>Tem a <b>v${LC_VERSAO}</b>; a mais recente é a <b>v${uEsc(v.versao)}</b>${v.data?" ("+uEsc(v.data)+")":""}.</div>${updNotes(v)}
   <div class="small" style="margin-top:8px">${loc?"Esta cópia foi aberta a partir de um ficheiro: é descarregado o ficheiro novo, para pôr no lugar do antigo (com o mesmo nome e na mesma pasta, os projetos guardados mantêm-se).":"O projeto fica gravado antes de atualizar; a app recarrega já na versão nova."}</div>

@@ -1,1 +1,12 @@
-{"versao":"53","data":"2026-12-05","notas":"Etiquetas de cabos e símbolos: texto escrito à mão, tamanho, cor e rotação (duplo clique na etiqueta, botão Etiqueta… ou Propriedades). Também vão para o PDF e o DXF."}
+{
+ "versao": "54",
+ "data": "2026-12-05",
+ "notas": [
+  "Corrigido: «Procurar atualizações» não abria a janela quando havia versão nova.",
+  "v53: etiquetas de cabos e símbolos com texto escrito à mão, tamanho, cor e rotação (duplo clique na etiqueta ou botão Etiqueta…).",
+  "v52: cabos em paralelo, ex.: 2x(H1VV-R 3x120+2G70), e tipos de cabo novos guardados.",
+  "v51: subidas e descidas de cabos com sentido (seta).",
+  "v50: cabos com neutro e terra reduzidos (3x35+2G16).",
+  "v49: editar a planta de fundo (camada PLANTA como bloco)."
+ ]
+}
