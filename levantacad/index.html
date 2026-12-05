@@ -7579,6 +7579,40 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
  if(made.size)refreshLayers()}
 
 /*I46-END*/
+/*U47-BEGIN*/
+/* ================= v47: atualizações (como no VR PDF) ================= */
+// A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
+// com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
+const LC_VERSAO="47", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
+function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
+const updLocal=()=>location.protocol==="file:";
+async function updFetch(){const r=await fetch(LC_URL+"versao.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok)throw new Error("HTTP "+r.status); return r.json()}
+async function updCheck(manual,startup){let v; try{v=await updFetch()}catch(e){ if(manual)toast("Sem ligação à internet: não deu para procurar atualizações.",3500); return null}
+ UPD.last=Date.now(); updSave(); if(!(+v.versao>+LC_VERSAO)){ if(manual)toast("Já tem a versão mais recente (v"+LC_VERSAO+").",3000); return v}
+ if(startup&&UPD.auto&&!updLocal()&&!LC_DIRTY&&$("modal").style.display!=="flex"&&!(UPD.tried&&UPD.tried.v===v.versao&&Date.now()-UPD.tried.t<30*60e3)){UPD.tried={v:v.versao,t:Date.now()}; updSave(); toast("A atualizar o LevantaCAD para a v"+v.versao+"…",4000); setTimeout(()=>updApply(v),800); return v}
+ if(manual)updDialog(v); else updBanner(v); return v}
+function updNotes(v){const N=(v.notas||[]).map(n=>`<li>${uEsc(n)}</li>`).join(""); return N?`<ul style="margin:6px 0 0 18px;padding:0">${N}</ul>`:""}
+function updDialog(v){const loc=updLocal();
+ xDlg("Atualização disponível",`<div>Tem a <b>v${LC_VERSAO}</b>; a mais recente é a <b>v${uEsc(v.versao)}</b>${v.data?" ("+uEsc(v.data)+")":""}.</div>${updNotes(v)}
+  <div class="small" style="margin-top:8px">${loc?"Esta cópia foi aberta a partir de um ficheiro: é descarregado o ficheiro novo, para pôr no lugar do antigo (com o mesmo nome e na mesma pasta, os projetos guardados mantêm-se).":"O projeto fica gravado antes de atualizar; a app recarrega já na versão nova."}</div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="updAuto" ${UPD.auto?"checked":""}> Atualizar automaticamente ao abrir</label>`,()=>{UPD.auto=$("updAuto").checked; updSave(); updApply(v)},loc?"Descarregar a versão nova":"Atualizar agora")}
+function updBanner(v){let b=$("updbar"); if(!b){b=document.createElement("div"); b.id="updbar"; b.style.cssText="position:fixed;right:14px;bottom:86px;z-index:140;background:var(--panel);color:var(--txt);border:1px solid var(--acc);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px #0008;display:flex;gap:8px;align-items:center;font-size:13px;max-width:92vw"; document.body.appendChild(b)}
+ b.innerHTML=`<span>Há uma versão nova do LevantaCAD (v${uEsc(v.versao)}).</span><button id="updVer">Ver</button><button id="updGo" class="on">Atualizar</button><button id="updX" title="Fechar">✕</button>`; b.style.display="flex";
+ $("updVer").onclick=()=>{b.style.display="none"; updDialog(v)}; $("updGo").onclick=()=>{b.style.display="none"; updApply(v)}; $("updX").onclick=()=>{b.style.display="none"}}
+async function updApply(v){
+ if(updLocal()){const f=LC_ED==="desktop"?"desktop.html":"index.html"; try{toast("A descarregar a v"+v.versao+"…",5000); const t=await (await fetch(LC_URL+f+"?t="+Date.now(),{cache:"no-store"})).text(); const nm=decodeURIComponent(location.pathname.split("/").pop()||("LevantaCAD_"+f));
+   download(nm,t,"text/html"); toast("Ficheiro novo descarregado («"+nm+"»). Ponha-o no lugar do antigo e volte a abri-lo.",9000)}catch(e){toast("Não deu para descarregar. Abra "+LC_URL+f+" e guarde a página.",8000)} return}
+ try{ if(typeof flushLocal==="function")flushLocal()}catch(e){}
+ try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(); if(reg)await reg.update(); if(window.caches){const ks=await caches.keys(); await Promise.all(ks.filter(k=>/levantacad/i.test(k)).map(k=>caches.delete(k)))}}catch(e){}
+ setTimeout(()=>location.reload(),400)}
+CMDS.push({id:"atualizar",n:"Procurar atualizações…",g:"Ajuda",a:["ATUALIZAR","UPDATE"],f:()=>updCheck(true)},
+ {id:"atualauto",n:"Atualizar automaticamente ao abrir",g:"Ajuda",a:["ATUALAUTO"],chk:()=>UPD.auto,f:()=>{UPD.auto=!UPD.auto; updSave(); toast(UPD.auto?"A app procura atualizações ao abrir e atualiza-se sozinha.":"Atualização automática desligada; use Ajuda › Procurar atualizações.",3500)}});
+// ao abrir: procura (no máximo de 6 em 6 horas, ou sempre se for para atualizar sozinha); com a app aberta, volta a procurar de 6 em 6 horas e só avisa
+setTimeout(()=>{ if(navigator.onLine!==false&&(UPD.auto||Date.now()-UPD.last>6*3600e3))updCheck(false,true)},3500);
+setInterval(()=>{ if(navigator.onLine!==false)updCheck(false,false)},6*3600e3);
+
+/*U47-END*/
 /* ================= Arranque ================= */
 </script>
 
