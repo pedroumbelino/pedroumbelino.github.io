@@ -1136,8 +1136,10 @@ function drawSym(e){
  }
 }
 function drawText(e,col){const hp=e.h*S.view.s; if(hp<3)return; const [px,py]=W2S(e.x,e.y); G.save(); G.translate(px,py); G.rotate(-((e.rot||0)*Math.PI/180-VR()));
- G.fillStyle=col; G.font=Math.round(hp*1.35)+"px Arial, sans-serif"; G.textAlign=e.c?"center":"left"; G.textBaseline=e.c?"middle":"alphabetic";
- String(e.s).split("\n").forEach((ln,i)=>G.fillText(ln,0,i*hp*1.6)); G.restore()}
+ G.fillStyle=col; G.font=Math.round(hp*1.35)+"px Arial, sans-serif"; const L=String(e.s).split("\n");
+ let sx=e.wf>0?e.wf:1; if(e.fw>0){const mw=Math.max(...L.map(l=>G.measureText(l).width)); if(mw>0)sx=e.fw*S.view.s/mw} if(sx!==1)G.scale(sx,1);
+ G.textAlign=e.c||e.ha==="c"?"center":e.ha==="r"?"right":"left"; G.textBaseline=e.c?"middle":"alphabetic";
+ const ls=hp*(e.ls||1.6); L.forEach((ln,i)=>G.fillText(ln,0,i*ls)); G.restore()}
 function drawTemp(){
  const t=S.tmp, m=S.mouse;
  if(S.teF&&Math.hypot(S.teF.x1-S.teF.x0,S.teF.y1-S.teF.y0)*S.view.s>6){const [a,b]=W2S(S.teF.x0,S.teF.y0),[c,d]=W2S(S.teF.x1,S.teF.y1); G.save(); G.setLineDash([6,4]); G.strokeStyle="#ef4444"; G.lineWidth=1.6; G.beginPath(); G.moveTo(a,b); G.lineTo(c,d); G.stroke();
@@ -1216,7 +1218,7 @@ function pick(x,y,inclLocked){const tol=8/S.view.s; let best=null,bd=tol;
   else if(e.t==="circle")d=Math.abs(Math.hypot(x-e.x,y-e.y)-e.r);
   else if(e.t==="arc"){ if(angIn(Math.atan2(y-e.y,x-e.x)*180/Math.PI,e.a0,e.a1))d=Math.abs(Math.hypot(x-e.x,y-e.y)-e.r)}
   else if(e.t==="sym"){d=symDist(e,x,y); const B=symBox(e,0); if(x>=B[0]&&x<=B[2]&&y>=B[1]&&y<=B[3])d=Math.min(d,tol*.5)}
-  else if(e.t==="text"){const w=e.h*.7*String(e.s).length; d=(x>=e.x-tol&&x<=e.x+w&&y>=e.y-tol&&y<=e.y+e.h)?0:Infinity}
+  else if(e.t==="text"){const w=e.h*.7*(e.wf||1)*Math.max(...String(e.s).split("\n").map(l=>l.length)), x0=e.ha==="c"?e.x-w/2:e.ha==="r"?e.x-w:e.x, nl=String(e.s).split("\n").length; d=(x>=x0-tol&&x<=x0+w&&y>=e.y-(nl-1)*e.h*(e.ls||1.6)-tol&&y<=e.y+e.h)?0:Infinity}
   else if(e.t==="leg"){const B=legBox(e); d=(x>=B[0]-tol&&x<=B[2]+tol&&y>=B[1]-tol&&y<=B[3]+tol)?tol*.9:Infinity}
   if(d<bd){bd=d;best=e}}
  return best}
@@ -1651,7 +1653,7 @@ function refreshUI(){netCalc(); refreshLayers(); refreshProps(); refreshQty();
 /* ================= DXF: leitura ================= */
 function parseDXF(txt){
  const L=txt.split(/\r?\n/); const P=[]; for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i].trim(),10),L[i+1]]);
- let i=0; const blocks={}; const ents=[]; let insunits=null; const hidden=new Set();
+ let i=0; const blocks={}; const ents=[]; let insunits=null; const hidden=new Set(), layerCol={}, styles={};
  const readEnt=()=>{const e={type:P[i][1].trim(),g:[]}; i++; while(i<P.length&&P[i][0]!==0){e.g.push(P[i]);i++} return e};
  while(i<P.length){
   if(P[i][0]===0&&P[i][1].trim()==="SECTION"){const name=P[i+1][1].trim(); i+=2;
@@ -1661,10 +1663,10 @@ function parseDXF(txt){
      const e=readEnt(); if(e.type==="BLOCK"){cur={name:gv(e,2),bx:+gv(e,10,0),by:+gv(e,20,0),ents:[]}} else if(e.type==="ENDBLK"){if(cur)blocks[cur.name]=cur; cur=null} else if(cur)cur.ents.push(e)}}
    else if(name==="ENTITIES"){ while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==="ENDSEC")){ if(P[i][0]!==0){i++;continue} ents.push(readEnt())}}
    else if(name==="TABLES"){ while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==="ENDSEC")){ if(P[i][0]!==0){i++;continue} const e=readEnt();
-     if(e.type==="LAYER"){const fl=parseInt(gv(e,70,0),10)||0, col=parseInt(gv(e,62,7),10); if((fl&1)||col<0)hidden.add(gv(e,2,""))}}}
+     if(e.type==="LAYER"){const fl=parseInt(gv(e,70,0),10)||0, col=parseInt(gv(e,62,7),10); layerCol[gv(e,2,"")]=col; if((fl&1)||col<0)hidden.add(gv(e,2,""))} else if(e.type==="STYLE"){styles[String(gv(e,2,"")).toUpperCase()]={wf:+gv(e,41,1)||1,h:+gv(e,40,0)||0,font:gv(e,3,"")}}}}
    else { while(i<P.length&&!(P[i][0]===0&&P[i][1].trim()==="ENDSEC"))i++ }
   } else i++ }
- return {blocks,ents,insunits,hidden}}
+ return {blocks,ents,insunits,hidden,layerCol,styles}}
 function bulgePts(vs,closed){const out=[]; const n=vs.length;
  for(let i=0;i<n;i++){const p=vs[i]; out.push([p.x,p.y]); const q=vs[i+1]||(closed?vs[0]:null); if(!q||!p.b)continue;
   const dx=q.x-p.x, dy=q.y-p.y, d=Math.hypot(dx,dy); if(!d)continue; const b=p.b, th=4*Math.atan(b), off=d*(1-b*b)/(4*b);
@@ -1675,14 +1677,14 @@ function gv(e,code,def){for(const g of e.g)if(g[0]===code)return g[1].trim(); re
 function gall(e,code){return e.g.filter(g=>g[0]===code).map(g=>parseFloat(g[1]))}
 function mtextPlain(s){return s.replace(/\\U\+([0-9A-Fa-f]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16))).replace(/\\P/g,"\n").replace(/\\[A-Za-z][^;\\{}]*;/g,"").replace(/\\[A-Za-z]/g,"").replace(/[{}]/g,"").replace(/%%c/gi,"ø").replace(/%%d/gi,"°").replace(/%%p/gi,"±")}
 function convertDXF(d){
- const out=[]; let skipped=0, hiddenSkipped=0, paperSkipped=0;
+ const out=[], tmeta=[]; let skipped=0, hiddenSkipped=0, paperSkipped=0;
  const xf=(T,x,y)=>[T.a*x+T.b*y+T.e, T.c*x+T.d*y+T.f];
  const mul=(A,B)=>({a:A.a*B.a+A.b*B.c,b:A.a*B.b+A.b*B.d,c:A.c*B.a+A.d*B.c,d:A.c*B.b+A.d*B.d,e:A.a*B.e+A.b*B.f+A.e,f:A.c*B.e+A.d*B.f+A.f});
  const I={a:1,b:0,c:0,d:1,e:0,f:0};
  const sc=T=>Math.sqrt(Math.abs(T.a*T.d-T.b*T.c));
  const rotT=T=>Math.atan2(T.c,T.a)*180/Math.PI;
  function walk(list,T,layerOverride,depth){
-  for(let k=0;k<list.length;k++){const e=list[k]; let lay=gv(e,8,"0"); if(lay==="0"&&layerOverride)lay=layerOverride;
+  for(let k=0;k<list.length;k++){const e=list[k], n0=out.length; try{ let lay=gv(e,8,"0"); if(lay==="0"&&layerOverride)lay=layerOverride;
    const paper=depth===0&&gv(e,67,"0")==="1", hid=d.hidden&&d.hidden.has(lay);
    if(paper||hid){ if(paper)paperSkipped++; else hiddenSkipped++; if(e.type==="POLYLINE"){while(k+1<list.length&&list[k].type!=="SEQEND")k++} continue}
    if(e.type==="LINE"){const [a,b]=xf(T,+gv(e,10,0),+gv(e,20,0)),[c,dd]=xf(T,+gv(e,11,0),+gv(e,21,0)); out.push({t:"line",x1:a,y1:b,x2:c,y2:dd,layer:lay})}
@@ -1697,9 +1699,7 @@ function convertDXF(d){
     const R=Math.hypot(mx,my),ang=Math.atan2(my,mx),pts=[]; const n=48; let e1=p1; if(e1<=p0)e1+=Math.PI*2;
     for(let j=0;j<=n;j++){const t=p0+(e1-p0)*j/n; const x=R*Math.cos(t),y=R*ra*Math.sin(t); pts.push(xf(T,cx+x*Math.cos(ang)-y*Math.sin(ang),cy+x*Math.sin(ang)+y*Math.cos(ang)))} out.push({t:"pl",pts,closed:false,layer:lay})}
    else if(e.type==="SPLINE"){const xs=gall(e,10),ys=gall(e,20); const pts=xs.map((x,j)=>xf(T,x,ys[j])); if(pts.length>1)out.push({t:"pl",pts,closed:false,layer:lay})}
-   else if(e.type==="TEXT"||e.type==="MTEXT"||e.type==="ATTRIB"){let s=e.type==="MTEXT"?mtextPlain(e.g.filter(g=>g[0]===3||g[0]===1).map(g=>g[1]).join("")):gv(e,1,""); if(e.type!=="MTEXT")s=mtextPlain(s);
-    if(!s.trim())continue; const [x,y]=xf(T,+gv(e,10,0),+gv(e,20,0)); let rot=+gv(e,50,0); if(e.type==="MTEXT"){const dx=+gv(e,11,1),dy=+gv(e,21,0); if(e.g.some(g=>g[0]===11))rot=Math.atan2(dy,dx)*180/Math.PI}
-    const h=+gv(e,40,.2)*sc(T); out.push({t:"text",x,y:e.type==="MTEXT"?y-h:y,h,s,rot:rot+rotT(T),layer:lay})}
+   else if(e.type==="TEXT"||e.type==="MTEXT"||e.type==="ATTRIB"){dxfText(e,T,lay,d,out,xf,sc,rotT,tmeta)}
    else if((e.type==="INSERT"||e.type==="DIMENSION")&&depth<8){const bn=gv(e,2,""); const B=d.blocks[bn]; if(!B){skipped++;continue}
     const ix=e.type==="INSERT"?+gv(e,10,0):0, iy=e.type==="INSERT"?+gv(e,20,0):0, sx=e.type==="INSERT"?+gv(e,41,1):1, sy=e.type==="INSERT"?+gv(e,42,1):1, r=(e.type==="INSERT"?+gv(e,50,0):0)*Math.PI/180;
     const cols=e.type==="INSERT"?parseInt(gv(e,70,1),10):1, rows=e.type==="INSERT"?parseInt(gv(e,71,1),10):1, cs=+gv(e,44,0), rs=+gv(e,45,0);
@@ -1708,8 +1708,8 @@ function convertDXF(d){
      const M={a:c*sx,b:-s*sy,c:s*sx,d:c*sy,e:ix+c*ox-s*oy,f:iy+s*ox+c*oy}; const Bt={a:1,b:0,c:0,d:1,e:-B.bx,f:-B.by};
      walk(B.ents,mul(T,mul(M,Bt)),lay,depth+1)}}
    else skipped++;
-  }}
- walk(d.ents,I,null,0); return {ents:out,skipped,hiddenSkipped,paperSkipped}}
+  } finally { if(e.type!=="INSERT"&&e.type!=="DIMENSION"){const ac=parseInt(gv(e,62,256),10); if(ac>0&&ac<256)for(let q=n0;q<out.length;q++)if(out[q]._aci==null)out[q]._aci=ac} } }}
+ walk(d.ents,I,null,0); txFinish(tmeta); return {ents:out,skipped,hiddenSkipped,paperSkipped}}
 
 /* ================= DXF: escrita (R12) ================= */
 function dxfStr(s){return String(s).replace(/[^\x20-\x7e\xa0-\xff]/g,ch=>{const c=ch.codePointAt(0); return "\\U+"+c.toString(16).toUpperCase().padStart(4,"0")})}
@@ -1761,7 +1761,7 @@ function exportDXF(opts){
   if(e.t==="cable"){const p=labelOf(e,true); if(p){w(0,"TEXT");w(8,lay);col(e);w(10,p.x);w(20,p.y);w(30,0);w(40,p.h);w(1,dxfStr(p.txt));w(50,p.rot)}}
   if(e.t==="circle"){w(0,"CIRCLE");w(8,lay);col(e);w(10,e.x);w(20,e.y);w(30,0);w(40,e.r)}
   else if(e.t==="arc"){w(0,"ARC");w(8,lay);col(e);w(10,e.x);w(20,e.y);w(30,0);w(40,e.r);w(50,((e.a0%360)+360)%360);w(51,((e.a1%360)+360)%360)}
-  else if(e.t==="text"){String(e.s).split("\n").forEach((ln,j)=>{const r=(e.rot||0)*Math.PI/180, dy=-j*e.h*1.6; w(0,"TEXT");w(8,lay);col(e);w(10,e.x-Math.sin(r)*dy);w(20,e.y+Math.cos(r)*dy);w(30,0);w(40,e.h);w(1,dxfStr(ln));w(50,e.rot||0)})}
+  else if(e.t==="text"){String(e.s).split("\n").forEach((ln,j)=>{const r=(e.rot||0)*Math.PI/180, dy=-j*e.h*(e.ls||1.6), X=e.x-Math.sin(r)*dy, Y=e.y+Math.cos(r)*dy; w(0,"TEXT");w(8,lay);col(e);w(10,X);w(20,Y);w(30,0);w(40,e.h);w(1,dxfStr(ln));w(50,e.rot||0); if(e.wf>0&&e.wf!==1)w(41,e.wf); if(e.ha==="c"||e.ha==="r"){w(72,e.ha==="c"?1:2);w(11,X);w(21,Y);w(31,0)}})}
   else if(e.t==="sym"){w(0,"INSERT");w(8,lay);col(e);w(2,"LC_"+symBlk(e));w(10,e.x);w(20,e.y);w(30,0);w(41,(e.scale||1)*(e.flip?-1:1));w(42,e.scale||1);w(43,1);w(50,e.rot||0);
    {const L=labelOf(e,true); if(L){const kk=k*(e.scale||1); w(0,"TEXT");w(8,lay);col(e);w(10,L.x);w(20,L.y);w(30,0);w(40,.12*kk);w(1,dxfStr(L.s||e.label));w(50,L.rot||0)}}}
  });
@@ -3773,7 +3773,7 @@ function dwgToDXFData(db){
  const deg=r=>(r||0)*180/Math.PI;
  const mk=(type,lay,pairs)=>({type,g:[[8,String(lay==null?"0":lay)],...pairs.filter(p=>p[1]!=null&&p[1]!=="").map(p=>[p[0],String(p[1])])]});
  const P=(c,p)=>p?[[c,p.x],[c+10,p.y]]:[];
- const conv=(list,out)=>{ (list||[]).forEach(e=>{ if(e.isVisible===false)return; const L=e.layer;
+ const conv=(list,out)=>{ (list||[]).forEach(e=>{ if(e.isVisible===false)return; const L=e.layer, n0=out.length;
   switch(e.type){
    case "LINE": out.push(mk("LINE",L,[...P(10,e.startPoint),...P(11,e.endPoint)])); break;
    case "LWPOLYLINE": case "POLYLINE2D": case "POLYLINE3D": {const vs=e.vertices||[]; if(vs.length<2)break; const g=[[70,(e.flag&1)?1:0]]; vs.forEach(v=>{const q=v.vertex||v; g.push([10,q.x],[20,q.y]); if(q.bulge||v.bulge)g.push([42,q.bulge||v.bulge])}); out.push(mk("LWPOLYLINE",L,g)); break}
@@ -3782,20 +3782,20 @@ function dwgToDXFData(db){
    case "ELLIPSE": out.push(mk("ELLIPSE",L,[...P(10,e.center),...P(11,e.majorAxisEndPoint),[40,e.axisRatio],[41,e.startAngle],[42,e.endAngle]])); break;
    case "SPLINE": {const ps=(e.fitPoints&&e.fitPoints.length?e.fitPoints:e.controlPoints)||[]; if(ps.length<2)break; const g=[]; ps.forEach(q=>g.push([10,q.x],[20,q.y])); out.push(mk("SPLINE",L,g)); break}
    case "SOLID": case "TRACE": {const c=[e.corner1,e.corner2,e.corner4||e.corner3,e.corner3].filter(Boolean); const g=[[70,1]]; c.forEach(q=>g.push([10,q.x],[20,q.y])); out.push(mk("LWPOLYLINE",L,g)); break}
-   case "TEXT": {const al=(e.halign||e.valign)&&e.endPoint&&(e.endPoint.x||e.endPoint.y); out.push(mk("TEXT",L,[...P(10,al?e.endPoint:e.startPoint),[40,e.textHeight],[1,e.text],[50,deg(e.rotation)]])); break}
-   case "MTEXT": {const d=e.direction&&(e.direction.x||e.direction.y)?e.direction:{x:Math.cos(e.rotation||0),y:Math.sin(e.rotation||0)}; out.push(mk("MTEXT",L,[...P(10,e.insertionPoint),[40,e.textHeight],[1,e.text],[11,d.x],[21,d.y]])); break}
+   case "TEXT": {const al=(e.halign||e.valign)&&e.endPoint&&(e.endPoint.x||e.endPoint.y); out.push(mk("TEXT",L,[...P(10,e.startPoint),...(al?P(11,e.endPoint):[]),[40,e.textHeight],[1,e.text],[50,deg(e.rotation)],[41,e.xScale],[72,e.halign],[73,e.valign],[7,e.styleName]])); break}
+   case "MTEXT": {const d=e.direction&&(e.direction.x||e.direction.y)?e.direction:{x:Math.cos(e.rotation||0),y:Math.sin(e.rotation||0)}; out.push(mk("MTEXT",L,[...P(10,e.insertionPoint),[40,e.textHeight],[1,e.text],[11,d.x],[21,d.y],[71,e.attachmentPoint],[41,e.rectWidth],[44,e.lineSpacing],[42,e.extentsWidth],[43,e.extentsHeight],[7,e.styleName]])); break}
    case "INSERT": out.push(mk("INSERT",L,[[2,e.name],...P(10,e.insertionPoint),[41,e.xScale||1],[42,e.yScale||1],[50,deg(e.rotation)],[70,e.columnCount||1],[71,e.rowCount||1],[44,e.columnSpacing||0],[45,e.rowSpacing||0]]));
-    (e.attribs||[]).forEach(a=>{const t=a.text||{}; if(a.isVisible===false||(a.flags&1))return; out.push(mk("ATTRIB",a.layer,[...P(10,t.startPoint),[40,t.textHeight],[1,t.text],[50,deg(t.rotation)]]))}); break;
+    (e.attribs||[]).forEach(a=>{const t=a.text||{}; if(a.isVisible===false||(a.flags&1))return; out.push(mk("ATTRIB",a.layer,[...P(10,t.startPoint),...((t.halign||t.valign)&&t.endPoint&&(t.endPoint.x||t.endPoint.y)?P(11,t.endPoint):[]),[40,t.textHeight],[1,t.text],[50,deg(t.rotation)],[41,t.xScale],[72,t.halign],[73,t.valign],[7,t.styleName]]))}); break;
    case "DIMENSION": if(e.name)out.push(mk("DIMENSION",L,[[2,e.name]])); break;
    default: out.push({type:e.type,g:[[8,String(L||"0")]]});
-  }})};
+  } if(e.colorIndex>0&&e.colorIndex<256&&e.type!=="INSERT")for(let q=n0;q<out.length;q++)out[q].g.push([62,String(e.colorIndex)])})};
  const blocks={}; let model=null, xrefs=0;
  db.tables.BLOCK_RECORD.entries.forEach(b=>{const n=b.name||"";
   if(/^\*model_space$/i.test(n)){model=b; return} if(/^\*paper_space/i.test(n))return;
   if(b.flags&12)xrefs++; const ents=[]; conv(b.entities,ents); const bp=b.basePoint||{x:0,y:0}; blocks[n]={name:n,bx:bp.x,by:bp.y,ents}});
  const ents=[]; if(model)conv(model.entities,ents); else conv(db.entities.filter(e=>!/^\*paper/i.test(e.ownerBlockRecordName||"")),ents);
- const hidden=new Set(); (db.tables.LAYER.entries||[]).forEach(l=>{ if(l.frozen||l.off)hidden.add(l.name)});
- return {blocks,ents,insunits:db.header?db.header.INSUNITS:null,hidden,xrefs}}
+ const hidden=new Set(), layerCol={}, styles={}; (db.tables.LAYER.entries||[]).forEach(l=>{layerCol[l.name]=l.colorIndex; if(l.frozen||l.off)hidden.add(l.name)}); ((db.tables.STYLE||{}).entries||[]).forEach(t=>{styles[String(t.name||"").toUpperCase()]={wf:t.widthFactor||1,h:t.fixedTextHeight||0,font:t.font||""}});
+ return {blocks,ents,insunits:db.header?db.header.INSUNITS:null,hidden,xrefs,layerCol,styles}}
 async function importDWG(buf,name){
  flushLocal(); toast("A ler o DWG…",120000); let d;
  try{d=await readDWG(buf)}catch(e){console.error(e); toast("Não foi possível ler este DWG ("+e.message+"). No AutoCAD grave-o como DXF, ou como DWG de outra versão, e abra esse ficheiro.",8000); return}
@@ -4094,13 +4094,13 @@ function importCAD(d,name,kind){
  let r; try{r=convertDXF(d)}catch(e){console.error(e); toast("Não foi possível converter o "+kind+".");return}
  if(!r.ents.length){toast("O "+kind+" não tem entidades legíveis no espaço modelo.");return}
  const base=name.replace(/\.(dxf|dwg)$/i,""); U2mTmp=guessUnit(d.insunits,r.ents);
- const finish=(groups)=>{ const ents=groups.length===1?groups[0].ents:groups.flatMap(g=>g.ents);
+ const finish=(groups)=>{ const all=groups.length===1?groups[0].ents:groups.flatMap(g=>g.ents); cadLayerChoice(all,d,(ents,drawE)=>{
   const keep=S.doc.ents.length?confirmReplace():true; if(!keep)return;
   pushUndo(); if(S.doc.refOf){delete S.doc.refOf; S.doc.bg=null}
   S.doc.ref=ents; S.doc.refLayers={}; refShare(); if(PROJ&&!PROJ.name)PROJ.name=base; S.doc.name=groups.length===1&&groups[0].name&&!/^Planta \d+$/.test(groups[0].name)?base+" - "+groups[0].name:base;
-  S.doc.unit=U2mTmp; rebuildIndex(); refreshUI(); fit(); setupRefLayers();
+  S.doc.unit=U2mTmp; cadAddDraw(drawE,d); rebuildIndex(); refreshUI(); fit(); setupRefLayers();
   const notes=[]; if(r.skipped)notes.push(r.skipped+" ignorados"); if(r.hiddenSkipped)notes.push(r.hiddenSkipped+" em camadas desligadas ou congeladas"); if(r.paperSkipped)notes.push(r.paperSkipped+" do espaço papel"); if(d.xrefs)notes.push(d.xrefs+" referência(s) externa(s) não incluídas");
-  toast("Planta importada: "+ents.length+" elementos"+(notes.length?" ("+notes.join(", ")+")":"")+". Unidades: "+({1:"m",0.01:"cm",0.001:"mm"}[S.doc.unit])+(ents.length>150000?". Planta pesada: pode ficar lenta no tablet.":""),6500)};
+  toast("Planta importada: "+ents.length+" elementos"+(notes.length?" ("+notes.join(", ")+")":"")+". Unidades: "+({1:"m",0.01:"cm",0.001:"mm"}[S.doc.unit])+(drawE.length?". "+drawE.length+" elemento(s) entraram como desenho editável (camadas «CAD · …»)":"")+(ents.length>150000?". Planta pesada: pode ficar lenta no tablet.":""),6500)})};
  const groups=clusterPlans(r.ents); groups.forEach((g,k)=>g.name=planName(g,k)); const mains=groups.filter(g=>!g.loose), loose=groups.find(g=>g.loose);
  if(mains.length>1)choosePlans(groups,base,finish);
  else {finish(mains); if(loose)setTimeout(()=>toast(loose.ents.length+" elemento(s) soltos, muito longe da planta, não foram importados.",5000),6600)}}
@@ -7524,6 +7524,61 @@ CMDS.push(
 setTimeout(()=>{try{panelsInit(); uxPanel(); kpBtn(); plTabs()}catch(er){console.error(er)}},0);
 
 /*U45-END*/
+/*I46-BEGIN*/
+/* ================= v46: importação de DWG/DXF mais fiel (textos, cores) e escolha das camadas ================= */
+// Textos: alinhamento (TEXT 72/73, MTEXT 71), fator de largura (TEXT 41/xScale, estilo, \W), altura (\H), quebra de linha
+// à largura da caixa do MTEXT e correção da largura da letra (a fonte do CAD é mais estreita que a Arial) a partir da
+// largura real que o CAD regista em cada MTEXT. Camadas: ao importar, escolhe-se o que é planta de fundo, o que entra
+// como desenho editável (com a cor da camada) e o que não entra.
+function aciRGB(i){i=Math.abs(parseInt(i,10)||7); const B={1:"#ff0000",2:"#ffff00",3:"#00ff00",4:"#00ffff",5:"#0000ff",6:"#ff00ff",7:"#e5e7eb",8:"#808080",9:"#c0c0c0",250:"#333333",251:"#505050",252:"#696969",253:"#828282",254:"#bebebe",255:"#ffffff"};
+ if(B[i])return B[i]; if(i<10||i>249)return "#e5e7eb"; const h=Math.floor((i-10)/10)*15, k=(i-10)%10, v=[1,1,.8,.8,.6,.6,.5,.5,.3,.3][k], s=k%2?.5:1;
+ const f=n=>{const kk=(n+h/60)%6; return v-v*s*Math.max(0,Math.min(kk,4-kk,1))}; const x=c=>Math.round(c*255).toString(16).padStart(2,"0"); return "#"+x(f(5))+x(f(3))+x(f(1))}
+let TXM=null; function txW(s){ if(!TXM){const c=document.createElement("canvas"); TXM=c.getContext("2d"); TXM.font="100px Arial, sans-serif"} return TXM.measureText(String(s)).width/100*1.35} // largura para altura 1 (sem fator)
+// lê um TEXT/MTEXT/ATTRIB: põe o texto (vazio por agora) em out e guarda o que é preciso para o acabar em txFinish
+function dxfText(e,T,lay,d,out,xf,sc,rotT,meta){const isM=e.type==="MTEXT"; let raw=isM?e.g.filter(g=>g[0]===3||g[0]===1).map(g=>g[1]).join(""):gv(e,1,"");
+ const stn=String(gv(e,7,"STANDARD")).toUpperCase(), st=(d.styles||{})[stn]||{}; let h=+gv(e,40,0)||+st.h||.2, wf=0;
+ if(isM){const mH=raw.match(/\\H([\d.]+)(x?);/); if(mH&&+mH[1]>0)h=mH[2]?h*+mH[1]:+mH[1]; const mW=raw.match(/\\W([\d.]+);/); if(mW&&+mW[1]>0)wf=+mW[1]}
+ else wf=+gv(e,41,0)||0; if(!wf)wf=+st.wf||1;
+ const s=mtextPlain(raw); if(!s.trim())return; const k=sc(T); h*=k;
+ let rot; if(isM){ if(e.g.some(g=>g[0]===11)){const dx=+gv(e,11,1),dy=+gv(e,21,0); rot=Math.atan2(dy,dx)*180/Math.PI} else rot=(+gv(e,50,0))*180/Math.PI} else rot=+gv(e,50,0); rot+=rotT(T);
+ const r=rot*Math.PI/180, up=[-Math.sin(r),Math.cos(r)], P10=xf(T,+gv(e,10,0),+gv(e,20,0)), m={isM,stn,h,wf,up,r,rot,lay};
+ if(isM){const att=parseInt(gv(e,71,1),10)||1; m.col=(att-1)%3; m.row=Math.floor((att-1)/3); m.a=P10; m.rw=(+gv(e,41,0)||0)*k; m.ls=+gv(e,44,1)||1; m.ew=(+gv(e,42,0)||0)*k; m.eh=(+gv(e,43,0)||0)*k}
+ else {const h72=parseInt(gv(e,72,0),10)||0, v73=parseInt(gv(e,73,0),10)||0, has11=e.g.some(g=>g[0]===11), P11=has11?xf(T,+gv(e,11,0),+gv(e,21,0)):null;
+  if((h72===3||h72===5)&&P11){m.a=P10; m.fw=Math.hypot(P11[0]-P10[0],P11[1]-P10[1]); m.col=0; m.vb=0}
+  else {m.a=(h72||v73)&&P11&&(P11[0]||P11[1])?P11:P10; m.col=h72===1||h72===4?1:h72===2?2:0; m.vb=h72===4?-.5:v73===1?.3:v73===2?-.5:v73===3?-1:0}}
+ const ent={t:"text",x:m.a[0],y:m.a[1],h,s:"",rot,layer:lay}; out.push(ent); m.ent=ent; m.paras=s.split("\n"); meta.push(m)}
+function txFinish(meta){ if(!meta.length)return;
+ // quanto a Arial é mais larga que a letra do CAD, por estilo: compara-se com a largura real que o CAD regista nos MTEXT de uma só linha
+ const R={}, all=[];
+ meta.forEach(m=>{ if(!m.isM||!(m.ew>0)||!(m.eh>0))return; const nCad=Math.max(1,Math.round((m.eh-m.h)/(m.h*1.667*m.ls))+1); if(nCad!==m.paras.length)return;
+  const ours=Math.max(...m.paras.map(p=>txW(p)))*m.h*m.wf; if(!(ours>0))return; const q=ours/m.ew; if(q<.4||q>2.5)return; (R[m.stn]=R[m.stn]||[]).push(q); all.push(q)});
+ const med=a=>{const b=a.slice().sort((x,y)=>x-y); return b.length?b[b.length>>1]:null}, rG=med(all)||1, rS={}; Object.keys(R).forEach(k=>{ if(R[k].length>=2)rS[k]=med(R[k])});
+ meta.forEach(m=>{const e=m.ent, rr=Math.max(.6,Math.min(1.7,rS[m.stn]||rG)), wfe=m.wf/rr, W=t=>txW(t)*m.h*wfe; let L=m.paras;
+  if(m.isM&&m.rw>0){const out=[]; L.forEach(p=>{const ws=p.split(" "); let cur=""; ws.forEach(w=>{const t=cur?cur+" "+w:w; if(cur&&W(t)>m.rw*1.02){out.push(cur); cur=w} else cur=t}); out.push(cur)}); L=out}
+  const n=L.length, LS=(m.isM?1.667*m.ls:1.6)*m.h; let dy;
+  if(m.isM)dy=m.row===0?-m.h:m.row===1?((n-1)*LS+m.h)/2-m.h:(n-1)*LS; else dy=m.vb*m.h;
+  e.x=m.a[0]+m.up[0]*dy; e.y=m.a[1]+m.up[1]*dy; e.s=L.join("\n"); if(m.col===1)e.ha="c"; else if(m.col===2)e.ha="r";
+  if(m.fw>0)e.fw=m.fw; else if(Math.abs(wfe-1)>.01)e.wf=+wfe.toFixed(4); if(m.isM&&n>1)e.ls=+(1.667*m.ls).toFixed(3)})}
+
+// ---------- escolha das camadas ao importar ----------
+const CAD_ELE=/(^|[^a-z])(ele|elet|electr|circ|cabo|cabos|ilum|tomad|quadr|qe|fm|for[cç]a|alimenta|bt|mt|ups|ited|sadi|avac|terra|equip|calha|esteira|caminho|vv|xv|lsoh|sai[dí]a)/i;
+function cadLayerChoice(ents,d,cb){const cnt=new Map(); ents.forEach(e=>cnt.set(e.layer,(cnt.get(e.layer)||0)+1)); const L=[...cnt.keys()].sort((a,b)=>a.localeCompare(b,"pt",{numeric:true}));
+ if(L.length<2)return cb(ents,[]);
+ let mem={}; try{mem=JSON.parse(localStorage.getItem("lc_cadlay")||"{}")||{}}catch(e){}
+ const lc=d.layerCol||{}, opt=(n)=>{const v=mem[n]||"ref"; return `<select data-cl="${uEsc(n)}" style="width:150px">${[["ref","Planta de fundo"],["draw","Desenho (editável)"],["no","Não importar"]].map(o=>`<option value="${o[0]}" ${v===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`};
+ const html=`<div class="small" style="margin-bottom:6px">Escolha o que entra como <b>planta de fundo</b> (a cinzento, só para ver), o que entra como <b>desenho editável</b> (com a cor da camada, por exemplo os circuitos) e o que não entra. A escolha fica guardada para as próximas importações.</div>
+ <div class="row" style="gap:6px;margin-bottom:6px"><button id="clAll" style="flex:1">Tudo planta de fundo</button><button id="clEle" style="flex:1" title="Marca como desenho as camadas cujo nome parece de eletricidade (circuitos, cabos, quadros, iluminação, tomadas…)">Sugerir as de eletricidade</button></div>
+ <div style="max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:6px">${L.map(n=>`<div class="row" style="gap:8px;padding:3px 8px;border-bottom:1px solid var(--line)"><span style="display:inline-block;width:11px;height:11px;border-radius:2px;flex:none;background:${aciRGB(lc[n]==null?7:lc[n])}"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${uEsc(n)}">${uEsc(n)} <span class="small">(${cnt.get(n)})</span></span>${opt(n)}</div>`).join("")}</div>`;
+ xDlg("Camadas do desenho ("+L.length+")",html,b=>{const M={}; b.querySelectorAll("[data-cl]").forEach(s=>{M[s.dataset.cl]=s.value; mem[s.dataset.cl]=s.value}); try{localStorage.setItem("lc_cadlay",JSON.stringify(mem))}catch(e){}
+  const ref=[], draw=[]; ents.forEach(e=>{const v=M[e.layer]||"ref"; if(v==="ref")ref.push(e); else if(v==="draw")draw.push(e)}); setTimeout(()=>cb(ref,draw),0)},"Importar");
+ const b=$("mbox"); $("clAll").onclick=()=>b.querySelectorAll("[data-cl]").forEach(s=>s.value="ref"); $("clEle").onclick=()=>{let n=0; b.querySelectorAll("[data-cl]").forEach(s=>{ if(CAD_ELE.test(s.dataset.cl)){s.value="draw"; n++}}); toast(n?n+" camada(s) marcadas como desenho. Confirme antes de importar.":"Nenhuma camada com nome de eletricidade.",3000)};
+ $("mCancel").onclick=()=>{$("modal").style.display="none"; cb(ents,[])}}
+function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol||{}, made=new Set();
+ list.forEach(e=>{const ln="CAD · "+e.layer; if(!S.doc.layers.find(l=>l.name===ln)){const a=lc[e.layer]==null?7:Math.abs(lc[e.layer]); S.doc.layers.push({name:ln,color:aciRGB(a),aci:a,visible:true,locked:false}); made.add(ln)}
+  const c={...e,layer:ln}; if(c._aci!=null){ if(c._aci!==(lc[e.layer]==null?7:Math.abs(lc[e.layer])))c.col=aciRGB(c._aci); delete c._aci} c.id=S.doc.nextId++; S.doc.ents.push(c)});
+ if(made.size)refreshLayers()}
+
+/*I46-END*/
 /* ================= Arranque ================= */
 </script>
 
