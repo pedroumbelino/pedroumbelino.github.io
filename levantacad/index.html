@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="54", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="55", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7823,6 +7823,26 @@ function lbDialog(e){const L=labelOf(e)||{}, cab=e.t==="cable";
  const c=$("ldC"); if(c)c.oninput=()=>{$("ldCx").checked=false}}
 {const _od=onDblEdit; onDblEdit=function(x,y){ if(S.tool==="select"){const e=lbHit(x,y); if(e){lbDialog(e); return}} return _od.apply(this,arguments)}}
 {const _rp=refreshProps; refreshProps=function(){const r=_rp.apply(this,arguments); const b=$("pCab"); if(b&&!$("pLbD")){const one=[...S.sel][0]; b.insertAdjacentHTML("afterend",'<button id="pLbD" style="flex:1" title="Texto, tamanho, cor e rotação da etiqueta (ou duplo clique em cima dela)">Etiqueta…</button>'); $("pLbD").onclick=()=>lbDialog(one)} return r}}
+/* ================= v55: levar as definições para outro computador ================= */
+// Junta num ficheiro .json o que fica guardado no browser e não vai nos projetos: dados do técnico, biblioteca de símbolos e blocos,
+// tipos e lista de cabos, camadas do CAD lembradas, tabelas, tema, cores e opções. Os projetos levam-se com «Guardar» (ficheiros .json).
+const BAK_KEYS=["lc_tecnico","levantacad_symlib","lc_ctypes_user","lc_cabos_user","lc_cadlay","lc_rtab","lc_ppSel","lc_ux","lc_upd","levantacad_palcol","levantacad_theme"];
+function bakExport(){const o={app:"LevantaCAD",tipo:"definicoes",versao:LC_VERSAO,data:new Date().toISOString().slice(0,10),chaves:{}}; let n=0;
+ BAK_KEYS.forEach(k=>{try{const v=localStorage.getItem(k); if(v!=null){o.chaves[k]=v; n++}}catch(e){}});
+ if(!n){toast("Não há definições guardadas neste computador para exportar.",3500); return}
+ download("LevantaCAD_definicoes_"+o.data+".json",JSON.stringify(o),"application/json");
+ toast("Definições exportadas ("+n+" grupos). No computador novo: Ficheiro › Importar definições…",6000)}
+function bakImport(){const i=document.createElement("input"); i.type="file"; i.accept=".json,application/json";
+ i.onchange=()=>{const f=i.files&&i.files[0]; if(!f)return; f.text().then(t=>{let o; try{o=JSON.parse(t)}catch(e){toast("Este ficheiro não é um ficheiro de definições do LevantaCAD.",4000); return}
+  if(!o||o.tipo!=="definicoes"||!o.chaves){toast("Este ficheiro não é um ficheiro de definições do LevantaCAD (os projetos abrem-se com «Abrir…»).",5000); return}
+  const ks=Object.keys(o.chaves).filter(k=>BAK_KEYS.includes(k)); if(!ks.length){toast("O ficheiro não tem definições.",3000); return}
+  if(!confirm("Importar as definições de "+(o.data||"outro computador")+" ("+ks.length+" grupos)? Substituem as deste computador (técnico, símbolos e blocos, cabos, opções). O desenho aberto não muda."))return;
+  try{ if(typeof flushLocal==="function")flushLocal()}catch(e){}
+  ks.forEach(k=>{try{localStorage.setItem(k,String(o.chaves[k]))}catch(e){}});
+  toast("Definições importadas. A app vai recarregar…",2500); setTimeout(()=>location.reload(),1200)})}; i.click()}
+CMDS.push({id:"defexp",n:"Exportar definições (para outro computador)…",g:"Ficheiro",a:["DEFEXP","BACKUP"],f:()=>bakExport()},
+ {id:"defimp",n:"Importar definições (de outro computador)…",g:"Ficheiro",a:["DEFIMP","RESTORE"],f:()=>bakImport()});
+
 /* ================= Arranque ================= */
 </script>
 
