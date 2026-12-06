@@ -7601,7 +7601,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="55", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="56", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";

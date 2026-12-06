@@ -1,0 +1,37 @@
+{
+ "name": "LevantaCAD Desktop",
+ "short_name": "LevantaCAD Desktop",
+ "description": "LevantaCAD Desktop: levantamentos e projeto de instalações elétricas, sem rede.",
+ "lang": "pt-PT",
+ "start_url": "./desktop.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#1e2228",
+ "theme_color": "#262b33",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-192-maskable.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./desktop.html"
+}
