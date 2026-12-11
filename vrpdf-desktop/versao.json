@@ -1,9 +1,9 @@
 {
- "versao": "1.4.2",
- "ficheiro": "vrpdf-1.4.2.zip",
- "sha256": "1b9a533cd7efb101fc2de96a25c33ef5138b22ab5ce24f1d73616cec379b5a8c",
+ "versao": "1.4.3",
+ "ficheiro": "vrpdf-1.4.3.zip",
+ "sha256": "c774307b0507cb9899b7b20082a650488791c200cd6650c8590116aaceaf9f0d",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Painel dos campos atualiza sempre depois de detetar ou ao carregar em Preencher; erros inesperados passam a aparecer numa mensagem e ficam em erros.log."
+  "Detetar campos: nomes a partir da etiqueta à esquerda (Nome:, Telefone:), quadradinhos maiores reconhecidos como caixas de seleção, títulos cinzentos e links sublinhados ignorados."
  ]
 }
