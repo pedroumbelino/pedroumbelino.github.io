@@ -262,21 +262,12 @@ input[type=range]{width:100%}
       <h2>Exportar</h2>
       <button class="btn primary block" id="btnPdfAll">Descarregar um PDF com todos</button>
       <button class="btn primary block" id="btnPdfZip">Descarregar um PDF por formando (ZIP)</button>
-      <p class="hint">Junto com o PDF descarrega também uma cópia de segurança com o nome do cliente e a data.</p>
       <div class="status" id="status"></div>
     </div>
 
     <span id="embInfo" hidden></span><button id="btnShareHtml" hidden></button>
 
-    <div class="sec">
-      <h2>Cópia de segurança</h2>
-      <div class="row">
-        <button class="btn" id="btnExportJson">Exportar</button>
-        <label class="btn file-btn" style="margin:0;text-align:center">Importar<input type="file" id="importJson" accept="application/json,.json"></label>
-      </div>
-      <p class="hint">Guarda clientes, posições, fontes e textos. Fica tudo neste navegador; exporta para levar para outro computador.</p>
-      <button class="btn block danger" id="btnReset">Repor modelo original</button>
-    </div>
+    <div hidden><button id="btnExportJson"></button><input type="file" id="importJson"><button id="btnReset"></button></div>
   </aside>
 
   <main class="stage">
@@ -1622,9 +1613,7 @@ async function exportPdf(zip){
     const cname=client()?client().name:"";
     if(zip){ download(await z.generateAsync({type:"blob"}),`Certificados${cname?" - "+safeName(cname):""}${date?" - "+date:""}.zip`); }
     else{ download(all.output("blob"),names.length===1?`Certificado - ${safeName(shortName(names[0]))}.pdf`:`Certificados${cname?" - "+safeName(cname):""}${date?" - "+date:""}.pdf`); }
-    await new Promise(r=>setTimeout(r,400));
-    downloadBackup();
-    setStatus("PDF e cópia de segurança descarregados.");
+    setStatus("PDF descarregado.");
   }catch(err){
     console.error(err);
     setStatus("Não consegui gerar o PDF. Tenta outra vez ou usa Ctrl+P e escolhe Guardar como PDF.");
@@ -1640,6 +1629,7 @@ const GH_PATH="dados.json", GH_BRANCH="main", GH_DEFAULT_REPO="certificados-vr-d
 function readJSON(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
 function writeJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 let GH=Object.assign({owner:"",repo:GH_DEFAULT_REPO,token:""},readJSON(GH_KEY)||{});
+try{ localStorage.removeItem(GH_KEY); }catch(e){}   // old manual-key settings are no longer used
 
 if(!GH.owner && /\.github\.io$/i.test(location.hostname)) GH.owner=location.hostname.split(".")[0];
 const srv=Object.assign({sha:null,dirty:false,savedAt:null,savedBy:null},readJSON(SYNC_KEY)||{});
@@ -1736,6 +1726,10 @@ async function srvLoad(opts){
   }catch(err){
     srvApplying=false; srvBusy=false;
     srvShow("err","Não consegui ler o servidor",err.message||String(err));
+    if(ENC_TOKEN && /chave/.test(err.message||"") && !opts.retried){
+      try{ localStorage.removeItem(PW_KEY); }catch(e){}
+      await unlockWithPassword(); srvLoad(Object.assign({},opts,{retried:true}));
+    }
   }
 }
 function flushSaveNow(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(S)); }catch(e){} }
@@ -1805,7 +1799,7 @@ async function srvStart(){
 /* ---------- Shared password ----------
    The GitHub key is stored in this page encrypted with the team password
    (PBKDF2 + AES-GCM). People type the password once per browser. */
-const ENC_TOKEN = /*ENC_TOKEN*/{"owner":"pedroumbelino","repo":"certificados-vr-dados","iter":250000,"salt":"4mbRCeKb5KPTv6emTXcRQg==","iv":"TGUDjphpHvodxaeG","data":"qDdNG3aHtqUtupZaUsgVBzSEvnpBa7IFv0UAC8PZvJuSZn6rTweWgDXtZz9JEmKXSKVobRU2qqqpg9acUsSHq1MuG2SKAroe0t1xhLn/tKdmr7TH9kyG4Umsb79/oYTINX3H3+2dH1p1qLQ6tA=="}/*END_ENC_TOKEN*/;
+const ENC_TOKEN = /*ENC_TOKEN*/{"owner":"pedroumbelino","repo":"certificados-vr-dados","iter":250000,"salt":"7DImezytOhh2Vgo16p6KkA==","iv":"WGhMkCs+ual77IwC","data":"nPUFK8yKBJe1KBR1G7mxL62hCwS1XqjPnchgnHgY4rivFnyovuIdRIGs0kgMeD3Cq/ML2I0a+Gxjuv8MPloR6d+7mfkfr2RE1gH0kQPv47zzmHNNvkdmHi9D/FE6Yf7Rt7xMRTIRmY91xRWyvg=="}/*END_ENC_TOKEN*/;
 const PW_KEY="certificadosVR.pw";
 function b64ToBytes(s){ return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
 async function decryptToken(pw){
@@ -1835,7 +1829,8 @@ function askPassword(wrong){
   });
 }
 async function unlockWithPassword(){
-  if(!ENC_TOKEN || GH.token) return;
+  if(!ENC_TOKEN) return;
+  GH.token="";
   let pw=null; try{ pw=localStorage.getItem(PW_KEY); }catch(e){}
   let wrong=false;
   for(;;){
