@@ -1,9 +1,9 @@
 {
- "versao": "1.3.2",
- "ficheiro": "vrpdf-1.3.2.zip",
- "sha256": "d1539a93b7250bbef84faf58ae25884847755ca4aaa98d232c1ac075ce4a54a3",
+ "versao": "1.4.0",
+ "ficheiro": "vrpdf-1.4.0.zip",
+ "sha256": "643413994399261e45ac07fe37a27f727fd92b7ecd81ea6c1750496a6fd09ca5",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Formulários: apagar campos (botão do caixote no painel de campos, botão direito sobre o campo, ou apagar todos)."
+  "Formulários > Detetar campos: cria os campos automaticamente a partir das caixas, tabelas, linhas e quadradinhos do template, com o nome da etiqueta ao lado."
  ]
 }
