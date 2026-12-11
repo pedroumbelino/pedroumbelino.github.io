@@ -1,9 +1,9 @@
 {
- "versao": "1.4.0",
- "ficheiro": "vrpdf-1.4.0.zip",
- "sha256": "643413994399261e45ac07fe37a27f727fd92b7ecd81ea6c1750496a6fd09ca5",
+ "versao": "1.4.1",
+ "ficheiro": "vrpdf-1.4.1.zip",
+ "sha256": "350ecb9422f17126262692acebc2acd7fb2b33ecfa4a52e0be4b82737e073044",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Formulários > Detetar campos: cria os campos automaticamente a partir das caixas, tabelas, linhas e quadradinhos do template, com o nome da etiqueta ao lado."
+  "Detetar campos: o tipo de cada campo pode ser mudado (texto, várias linhas, caixa de seleção, lista pendente, assinatura), também para várias linhas de uma vez."
  ]
 }
