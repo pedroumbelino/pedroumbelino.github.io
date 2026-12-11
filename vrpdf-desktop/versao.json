@@ -1,9 +1,9 @@
 {
- "versao": "1.4.1",
- "ficheiro": "vrpdf-1.4.1.zip",
- "sha256": "350ecb9422f17126262692acebc2acd7fb2b33ecfa4a52e0be4b82737e073044",
+ "versao": "1.4.2",
+ "ficheiro": "vrpdf-1.4.2.zip",
+ "sha256": "1b9a533cd7efb101fc2de96a25c33ef5138b22ab5ce24f1d73616cec379b5a8c",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Detetar campos: o tipo de cada campo pode ser mudado (texto, várias linhas, caixa de seleção, lista pendente, assinatura), também para várias linhas de uma vez."
+  "Painel dos campos atualiza sempre depois de detetar ou ao carregar em Preencher; erros inesperados passam a aparecer numa mensagem e ficam em erros.log."
  ]
 }
