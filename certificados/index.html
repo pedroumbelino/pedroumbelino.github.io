@@ -1640,6 +1640,7 @@ const GH_PATH="dados.json", GH_BRANCH="main", GH_DEFAULT_REPO="certificados-vr-d
 function readJSON(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
 function writeJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 let GH=Object.assign({owner:"",repo:GH_DEFAULT_REPO,token:""},readJSON(GH_KEY)||{});
+
 if(!GH.owner && /\.github\.io$/i.test(location.hostname)) GH.owner=location.hostname.split(".")[0];
 const srv=Object.assign({sha:null,dirty:false,savedAt:null,savedBy:null},readJSON(SYNC_KEY)||{});
 let srvBusy=false, srvApplying=false, srvLogin=null, srvLastCheck=0;
@@ -1653,7 +1654,7 @@ function srvMarkDirty(){
 function srvShow(kind,msg,sub){
   const dot=$("srvDot"); if(!dot) return;
   if(!kind){
-    if(!srvConfigured()){ kind=""; msg="Não ligado ao servidor"; sub="Abre \"Ligação ao GitHub\" e cola a tua chave."; }
+    if(!srvConfigured()){ kind=""; msg="Não ligado ao servidor"; sub=ENC_TOKEN?"Recarrega a página e escreve a palavra-passe.":"Abre \"Ligação ao GitHub\" e cola a tua chave."; }
     else if(srv.dirty){ kind="dirty"; msg="Alterações por guardar"; sub=srv.savedAt?"Última versão no servidor: "+fmtStamp(srv.savedAt)+(srv.savedBy?" por "+srv.savedBy:""):""; }
     else if(srv.sha){ kind="ok"; msg="Tudo guardado"; sub=srv.savedAt?"Versão de "+fmtStamp(srv.savedAt)+(srv.savedBy?" por "+srv.savedBy:""):""; }
     else { kind=""; msg="Ligado"; sub=""; }
@@ -1791,7 +1792,62 @@ function srvBind(){
   window.addEventListener("focus",()=>{ if(srvConfigured() && !srv.dirty && Date.now()-srvLastCheck>30000) srvLoad({silent:true}); });
   window.addEventListener("beforeunload",e=>{ if(srv.dirty && srvConfigured()){ e.preventDefault(); e.returnValue=""; } });
 }
-function srvStart(){ srvShow(); if(srvConfigured()) srvLoad(); }
+async function srvStart(){
+  if(ENC_TOKEN){
+    GH.owner=ENC_TOKEN.owner; GH.repo=ENC_TOKEN.repo;
+    const cfg=$("srvCfg"); cfg.style.display="none";
+    await unlockWithPassword();
+    $("btnGhDisconnect").style.display="none";
+  }
+  srvShow(); if(srvConfigured()) srvLoad();
+}
+
+/* ---------- Shared password ----------
+   The GitHub key is stored in this page encrypted with the team password
+   (PBKDF2 + AES-GCM). People type the password once per browser. */
+const ENC_TOKEN = /*ENC_TOKEN*/{"owner":"pedroumbelino","repo":"certificados-vr-dados","iter":250000,"salt":"4mbRCeKb5KPTv6emTXcRQg==","iv":"TGUDjphpHvodxaeG","data":"qDdNG3aHtqUtupZaUsgVBzSEvnpBa7IFv0UAC8PZvJuSZn6rTweWgDXtZz9JEmKXSKVobRU2qqqpg9acUsSHq1MuG2SKAroe0t1xhLn/tKdmr7TH9kyG4Umsb79/oYTINX3H3+2dH1p1qLQ6tA=="}/*END_ENC_TOKEN*/;
+const PW_KEY="certificadosVR.pw";
+function b64ToBytes(s){ return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
+async function decryptToken(pw){
+  const keyMat=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64ToBytes(ENC_TOKEN.salt),iterations:ENC_TOKEN.iter,hash:"SHA-256"},keyMat,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64ToBytes(ENC_TOKEN.iv)},key,b64ToBytes(ENC_TOKEN.data));
+  return new TextDecoder().decode(plain);
+}
+function askPassword(wrong){
+  return new Promise(res=>{
+    let ov=document.getElementById("pwOverlay");
+    if(!ov){
+      ov=document.createElement("div"); ov.id="pwOverlay";
+      ov.style.cssText="position:fixed;inset:0;background:rgba(20,30,33,.55);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px";
+      ov.innerHTML=`<form style="background:#fff;border-radius:12px;padding:22px 22px 18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+        <div style="font-size:17px;font-weight:600;margin-bottom:4px">Certificados VR</div>
+        <div style="font-size:13px;color:var(--ui-muted);margin-bottom:12px">Escreve a palavra-passe da equipa. Só é pedida uma vez neste computador.</div>
+        <input type="password" id="pwIn" autocomplete="current-password" placeholder="Palavra-passe" style="width:100%">
+        <div id="pwErr" style="color:var(--ui-danger);font-size:12.5px;min-height:18px;margin-top:6px"></div>
+        <button class="btn primary block" type="submit" style="margin-top:4px">Entrar</button></form>`;
+      document.body.appendChild(ov);
+    }
+    ov.style.display="flex";
+    ov.querySelector("#pwErr").textContent=wrong?"Palavra-passe errada.":"";
+    const f=ov.querySelector("form"), i=ov.querySelector("#pwIn"); i.value=""; setTimeout(()=>i.focus(),50);
+    f.onsubmit=e=>{ e.preventDefault(); ov.style.display="none"; res(i.value); };
+  });
+}
+async function unlockWithPassword(){
+  if(!ENC_TOKEN || GH.token) return;
+  let pw=null; try{ pw=localStorage.getItem(PW_KEY); }catch(e){}
+  let wrong=false;
+  for(;;){
+    if(!pw) pw=await askPassword(wrong);
+    try{
+      const tok=await decryptToken(pw);
+      GH.token=tok; if(!GH.owner) GH.owner=ENC_TOKEN.owner; GH.repo=ENC_TOKEN.repo||GH.repo;
+      try{ localStorage.setItem(PW_KEY,pw); }catch(e){}
+      return;
+    }catch(e){ pw=null; wrong=true; try{ localStorage.removeItem(PW_KEY); }catch(_){} }
+  }
+}
 
 load(); bind(); srvBind();
 if(loadedFromFile){ save(); setStatus("Dados do ficheiro carregados."); }
