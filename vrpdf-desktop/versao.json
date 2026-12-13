@@ -1,9 +1,9 @@
 {
- "versao": "1.4.3",
- "ficheiro": "vrpdf-1.4.3.zip",
- "sha256": "c774307b0507cb9899b7b20082a650488791c200cd6650c8590116aaceaf9f0d",
+ "versao": "1.5.0",
+ "ficheiro": "vrpdf-1.5.0.zip",
+ "sha256": "0b337f3fc20aa72e78afbfd21000a734aa63673d18d784ba7f6687deb27b212e",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Detetar campos: nomes a partir da etiqueta à esquerda (Nome:, Telefone:), quadradinhos maiores reconhecidos como caixas de seleção, títulos cinzentos e links sublinhados ignorados."
+  "Converter > Ficheiros para PDF: um ou vários ficheiros Word, Excel, PowerPoint, imagens ou texto para PDF, cada um no seu PDF ou todos juntos num só, com marcadores."
  ]
 }
