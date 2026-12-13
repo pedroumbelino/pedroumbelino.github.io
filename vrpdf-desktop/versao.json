@@ -1,9 +1,9 @@
 {
- "versao": "1.5.0",
- "ficheiro": "vrpdf-1.5.0.zip",
- "sha256": "0b337f3fc20aa72e78afbfd21000a734aa63673d18d784ba7f6687deb27b212e",
+ "versao": "1.5.1",
+ "ficheiro": "vrpdf-1.5.1.zip",
+ "sha256": "0a80da49fdc6b8427e57068fc4e7a052d9129493b88e46c7b9a3198188252e28",
  "minimo_exe": "1.1.0",
  "notas": [
-  "Converter > Ficheiros para PDF: um ou vários ficheiros Word, Excel, PowerPoint, imagens ou texto para PDF, cada um no seu PDF ou todos juntos num só, com marcadores."
+  "Word/Excel para PDF: se o Office recusar o ficheiro, tenta de novo a partir de uma cópia temporária com reparação; mensagem de erro clara."
  ]
 }
