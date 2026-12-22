@@ -3195,7 +3195,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
    hits.push({k:"node",nid:n.id,x:x1-1,y:m.by-2.6,w:x2-x1+2,h:5.2,bus:true});
    for(let i=0;i<=n.kids.length;i++){let x; if(!n.kids.length)x=cx; else if(i<n.kids.length)x=LM.get(n.kids[i]).x0; else {const l=LM.get(n.kids[n.kids.length-1]); x=l.x0+l.w}
     slots.push({k:"bus",nid:n.id,idx:i,x,y:m.by+1.2,y2:m.by+11})}}
-  } else L(two?m.cx2:cx,m.ye,two?m.cx2:cx,yt,{ex:exW});
+  } else L(two?m.cx2:cx,m.ye,two?m.cx2:cx,yt,{ex:exW,dash:!!n.circ.res});
  });
  // entradas em paralelo (por exemplo, dois transformadores para o mesmo barramento)
  PAR.forEach((pn,k)=>{const cx=PARX[k], rmm=LM.get(q.root); let y=TOP+UGAP; L(cx,TOP-9,cx,TOP+UGAP); add({k:"pl",pts:[[cx-1,TOP-10.8],[cx+1,TOP-10.8],[cx,TOP-9]],cl:true,fill:true,lay:"EQ"});
@@ -3385,7 +3385,7 @@ function uFillQ(){const d=uDoc(), s=$("uQ"); s.innerHTML=d.qs.map((q,i)=>`<optio
 function uNewQuadro(nome,cb){
  ask("Novo esquema unifilar",[{k:"n",l:"Nome do quadro",v:nome||("Q"+(uDoc().qs.length+1))},{k:"t",l:"Começar com",type:"select",v:"vazio",opts:[["vazio","Só o interruptor geral"],["hab","Exemplo monofásico (habitação)"],["tri","Exemplo trifásico (comércio / serviços)"],["imp","Importar de um ficheiro JSON…"]]}],o=>{
   if(o.t==="imp"){$("uImpF").click(); return}
-  uPush(); const d=uDoc(); d.qs.push(uTemplate(o.t,o.n||"Quadro")); d.act=d.qs.length-1; UNI.sel=null; uFillQ(); uDone(); setTimeout(uFit,0); if(cb)cb()})}
+  uPush(); const d=uDoc(); d.qs.push(uTemplate(o.t,o.n||"Quadro")); d.act=d.qs.length-1; UNI.sel=null; if(uQ())uFixPdc(uQ(),uAllOf(uQ())); uFillQ(); uDone(); setTimeout(uFit,0); if(cb)cb()})}
 function uDelQuadro(){const d=uDoc(), q=uQ(); if(!q)return; if(!confirm("Apagar o esquema do quadro «"+q.nome+"»?"))return; uPush(); d.qs.splice(d.act,1); d.act=Math.max(0,d.act-1); UNI.sel=null; uFillQ(); uDone(); uFit()}
 function uImportCables(){const q=uQ(); if(!q)return; const cl=S.doc.ents.filter(e=>e.t==="cable"); if(!cl.length){toast("Ainda não há cabos desenhados no levantamento.");return}
  const lays=[...new Set(cl.map(e=>e.layer))];
@@ -4177,7 +4177,7 @@ function netCalc(){const R={q:{},leaf:{},cab:{},cabInfo:{},W:[]}; S.net=R; const
  qs.forEach(pOf);
  const done=new Set();
  const visit=(q,st,rootQ)=>{ if(done.has(q.nome))return; done.add(q.nome); const tri=q.ph==="3F";
-  const r={...Pq[q.nome],iccMin:.95*NET_U0/Math.hypot(st.rlm,st.xl),root:rootQ.nome,parent:st.parent||"",esq:st.esq,RA:st.RA,du:st.du,feedL:st.feedL,feedCabo:st.feedCabo,feedDu:st.du-st.duPar};
+  const r={...Pq[q.nome],st,iccMin:.95*NET_U0/Math.hypot(st.rlm,st.xl),root:rootQ.nome,parent:st.parent||"",esq:st.esq,RA:st.RA,du:st.du,feedL:st.feedL,feedCabo:st.feedCabo,feedDu:st.du-st.duPar};
   r.Ib=tri?r.Ps*1000/(Math.sqrt(3)*400*NET_COS):r.Ps*1000/(NET_U0*NET_COS);
   r.iccMax=1.05*NET_U0/Math.hypot(tri?st.r20:st.rln20,tri?st.x:st.xl);
   R.q[q.nome]=r; if(st.feedSrc!=null){R.cab[st.feedSrc]=st.duPar; R.cabInfo[st.feedSrc]={q:st.parent,ref:"alimentação de "+q.nome}}
@@ -4189,7 +4189,7 @@ function netCalc(){const R={q:{},leaf:{},cab:{},cabInfo:{},W:[]}; S.net=R; const
    const res={L,ref,du:0,dT:r.du,lim:uUso(leaf)==="ilum"?3:5}; R.leaf[leaf.id]=res;
    if(isFeed(leaf)){res.feed=leaf.circ.to; return}
    const ltri=tri&&uIs3F(leaf), P=uN(leaf.circ.p), sel={k:"node",nid:leaf.id};
-   if(cs&&L>0){res.du=netDU(P,L,cs.s,ltri); res.dT=r.du+res.du; res.iccMin=.95*NET_U0/Math.hypot(st.rlm+NET_RMIN*L*(1/cs.s+1/cs.spe),st.xl+2*NET_LAM*L)}
+   if(cs&&L>0){res.zr=NET_RMIN*L*(1/cs.s+1/cs.spe); res.zx=2*NET_LAM*L; res.du=netDU(P,L,cs.s,ltri); res.dT=r.du+res.du; res.iccMin=.95*NET_U0/Math.hypot(st.rlm+NET_RMIN*L*(1/cs.s+1/cs.spe),st.xl+2*NET_LAM*L)}
    else {R.W.push({q:q.nome,msg:`${ref}: indique o cabo e o comprimento para calcular a queda de tensão e o Icc.`,sel}); return}
    if(P>0&&res.dT>res.lim)R.W.push({q:q.nome,msg:`${ref}: queda de tensão total de ${uF(res.dT)} %, acima de ${res.lim} % (${uF(r.du)} % até ao quadro).`,sel});
    const list=[]; path.forEach(n=>n.devs.forEach((d,i)=>list.push({d,n,i})));
@@ -7624,7 +7624,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="58", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="59", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7924,6 +7924,161 @@ function uMoveReset(m){uPush(); delete m.n.dx; if(m.obj)delete m.obj[m.key]; uDo
   const sum=box.querySelector("#unisum"), h3=sum&&sum.previousElementSibling; if(h3)h3.before(s); else box.appendChild(s);
   s.querySelectorAll("[data-k]").forEach(i=>i.onchange=()=>{uPush(); const v=i.value.trim()===""?0:uN(i.value)||0; if(i.dataset.k==="dx")uMoveSet(m.n,"dx",m.leaf?Math.max(0,v):v); else uMoveSet(m.obj,m.key,Math.max(0,v)); uDone()}); uOn("ubMv0",()=>uMoveReset(m))}
  if(!e||(e.k==="node"&&!e.p)){let any=false; uMap(q).forEach(x=>{ if(x.n.dx||x.n.gb||(x.n.devs||[]).some(d=>d.gy))any=true}); const a=box.querySelector("#ubPar"); if(any&&a){const b=document.createElement("button"); b.textContent="Repor todos os alinhamentos"; b.id="ubMvAll"; b.className=a.className; b.onclick=()=>{uPush(); uMoveClean(q); uDone()}; a.after(b)}} return r}}
+
+/* ================= v59: esquema de quadro: blocos, dimensionar, fontes, seletividade, reservas ================= */
+const DJ_PDC=["3","4,5","6","10","15","25","36","50"], DJ_STD=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600], CG_STD=[25,40,63,80,100,125,160,250,400,630,800,1000,1250,1600];
+const uTri=d=>(UPOLN[d&&d.pol]||0)>=3;
+// ---------- Iz de cabos em paralelo e de tipos do utilizador também nas verificações do quadro ----------
+{const _z=uCableIz; uCableIz=function(cabo,tri){let s=String(cabo||"").trim(), k=1; const m=s.match(/^(\d+)\s*[xX×]\s*\(\s*(.*?)\)?\s*$/); if(m&&+m[1]>1){k=+m[1]; s=m[2]}
+ const u=ctuList().find(x=>s.toUpperCase().startsWith(x.nome.toUpperCase())); if(u)s=({VV:"VV",XV:"XV",XZ1:"XZ1",H05VVF:"H05VV-F",H07V:"H07V-R"}[u.base]||"XV")+" "+s.slice(u.nome.length);
+ const r=_z(s,tri); return r&&k>1?{...r,Iz:r.Iz*k,par:k}:r}}
+// ---------- cálculo por fonte: 2.ª entrada do inversor geral ----------
+// grupo: Icc inicial = In/0,12 (x"d ≈ 12 %), mantida = 3 × In, como no módulo do grupo gerador
+function uGerIn(devs){const g=(devs||[]).filter(d=>d.t==="ger"); return g.reduce((t,d)=>t+uN(d.s)*1000/(Math.sqrt(3)*400),0)}
+function uSrc2(a,N,tri){const U=NET_U0, Z=(ik,r,x)=>{const z=1.05*U/ik; return {r20:r*z,rln20:r*z,rlm:r*z,x:x*z,xl:x*z}}; let s=null, txt="", lim=Infinity;
+ const ik=uN(a.icc)*1000, gIn=uGerIn(a.devs), tr=(a.devs||[]).find(d=>d.t==="trp"), up=(a.devs||[]).find(d=>d.t==="ups"), D=PROJ&&PROJ.uni, oq=D&&D.qs.find(q=>q.nome===a.orig), on=oq&&N.q[oq.nome];
+ if(ik>0){s=Z(ik,.3,.95); lim=gIn?3*gIn:Infinity; txt="Icc indicado"}
+ else if(gIn>0){s=Z(gIn/.12,.1,.995); lim=3*gIn; txt="grupo, In "+uF(gIn,0)+" A"}
+ else if(tr&&uN(tr.s)>0){const z=(uN(tr.ucc)||4)/100*400*400/(uN(tr.s)*1000); s={r20:.3*z,rln20:.3*z,rlm:.3*z,x:.95*z,xl:.95*z}; txt="transformador"}
+ else if(!up&&on&&on.st){const t=on.st; s={r20:t.r20,rln20:t.rln20,rlm:t.rlm,x:t.x,xl:t.xl}; const g2=uGerIn([...oq.root.devs,...(oq.root.par||[]).flatMap(p=>p.devs)]); if(g2)lim=3*g2; txt="quadro "+oq.nome}
+ if(!s)return null; const cs=cabSec(a.alim), L=uN(a.L); if(cs&&L>0){s.r20+=NET_R20*L/cs.s; s.rln20+=2*NET_R20*L/cs.s; s.rlm+=NET_RMIN*L*(1/cs.s+1/cs.spe); s.x+=NET_LAM*L; s.xl+=2*NET_LAM*L}
+ return {st:s,lim,txt}}
+function uProtLeaf(path){return uIsProt?path.flatMap(n=>n.devs).reverse().find(d=>uIsProt(d)&&d.t!=="mtdm"&&d.t!=="mtqm"):null}
+function uIaOf(d){return !d?0:d.t==="fus"?8*uN(d.In):({B:5,C:10,D:20}[d.curva]||10)*uN(d.In)}
+{const _n=netCalc; netCalc=function(){const R=_n.apply(this,arguments), D=PROJ&&PROJ.uni; if(!D||!D.qs.length)return R;
+ const res=new Set(), byN=new Map(D.qs.map(q=>[q.nome,q])), memo=new Map(); D.qs.forEach(q=>uLeafPath(q).forEach(({leaf})=>{ if(leaf.circ.res)res.add(leaf.id)}));
+ if(res.size)R.W=R.W.filter(w=>!(w.sel&&w.sel.k==="node"&&res.has(w.sel.nid)));
+ const altOf=q=>{ if(memo.has(q.nome))return memo.get(q.nome); memo.set(q.nome,null); const r=R.q[q.nome]; if(!r||!r.st)return null; let v=null; const a=uAlts(q.root.devs)[0];
+  if(a){const s=uSrc2(a.in2,R); v=s?{nm1:a.in2.nome1||"Entrada 1",nm:a.in2.nome||"Entrada 2",...s}:{nm1:a.in2.nome1||"Entrada 1",nm:a.in2.nome||"Entrada 2",falta:true}}
+  else {const p=byN.get(r.parent), pa=p&&altOf(p), ps=p&&R.q[p.nome].st; if(pa&&pa.falta)v={...pa}; else if(pa&&ps){const s={}; ["r20","rln20","rlm","x","xl"].forEach(k=>s[k]=pa.st[k]+Math.max(0,r.st[k]-ps[k])); v={...pa,st:s}}}
+  if(v&&v.st){const tri=q.ph==="3F"; v.iccMax=1.05*NET_U0/Math.hypot(tri?v.st.r20:v.st.rln20,tri?v.st.x:v.st.xl); v.iccMin=Math.min(v.lim,.95*NET_U0/Math.hypot(v.st.rlm,v.st.xl))} memo.set(q.nome,v); return v};
+ D.qs.forEach(q=>{const r=R.q[q.nome], v=altOf(q); if(!r)return; r.alt=v; const bad=[], badN=[]; let n1=0,n2=0,tot=0;
+  uLeafPath(q).forEach(({leaf,path})=>{const l=R.leaf[leaf.id]; if(!l||l.feed||leaf.circ.res||!l.iccMin)return; const p=uProtLeaf(path); l.Im=uIaOf(p); if(!l.Im)return; tot++; if(l.iccMin>=l.Im)n1++;
+   if(v&&v.st){l.alt=Math.min(v.lim,.95*NET_U0/Math.hypot(v.st.rlm+l.zr,v.st.xl+l.zx)); if(l.alt>=l.Im)n2++; else {const dif=path.some(n=>n.devs.some(d=>d.t==="dif"||(d.t==="dj"&&d.dif))); (r.esq==="TN"&&!dif?badN:bad).push(l.ref+" ("+uF(l.alt,0)+" A < "+uF(l.Im,0)+" A)")}}});
+  r.mag={n1,n2,tot}; const cut=A=>A.slice(0,6).join(", ")+(A.length>6?" e mais "+(A.length-6):"");
+  if(badN.length)R.W.push({q:q.nome,msg:`Em regime de «${v.nm}», sem diferencial e sem corte em 0,4 s: ${cut(badN)}.`,sel:null});
+  if(bad.length)R.W.push({q:q.nome,msg:`Em regime de «${v.nm}», o Icc mín. não chega ao disparo magnético: ${cut(bad)}. O curto-circuito fica só para o disparo térmico; veja a curva B ou uma secção maior.`,sel:null});
+  if(v&&v.st){const low=(d,nid,i,k)=>{ if(d.t==="dj"&&uN(d.icc)>0&&uN(d.icc)*1000<v.iccMax&&(k||uN(d.icc)*1000>=r.iccMax))R.W.push({q:q.nome,msg:`Disjuntor ${d.curva||""}${uF(uN(d.In),1)} A com poder de corte de ${uF(uN(d.icc),1)} kA, abaixo do Icc máx. em regime de «${v.nm}» (${uF(v.iccMax/1000,1)} kA).`,sel:{k:"dev",nid,i}})};
+   uWalk(q.root,n=>n.devs.forEach((d,i)=>low(d,n.id,i))); uAlts(q.root.devs).slice(0,1).forEach(o=>o.in2.devs.forEach((d,i)=>low(d,o.in2.id,i,true)))}});
+ return R}}
+{const _h=uCascHTML; uCascHTML=function(q){let h=_h.apply(this,arguments); const N=S.net, r=N&&N.q[q.nome], v=r&&r.alt; if(!v)return h; const c=(a,b,d)=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${d}</td></tr>`;
+ if(v.falta)return h+`<div class="small">Para calcular o Icc em regime de «${uEsc(v.nm)}», ponha o gerador ou o transformador (com a potência) na segunda entrada, indique um quadro de origem com esquema, ou escreva o Icc nas propriedades do inversor.</div>`;
+ h+=`<table class="q">`+c("<b>Por fonte</b>","<b>"+uEsc(v.nm1)+"</b>","<b>"+uEsc(v.nm)+"</b>")+c("Icc máx.",uF(r.iccMax/1000,2)+" kA",uF(v.iccMax/1000,2)+" kA")+c("Icc mín. (F-PE)",uF(r.iccMin/1000,2)+" kA",uF(v.iccMin/1000,2)+" kA")+(r.mag&&r.mag.tot?c("Circuitos com disparo magnético",r.mag.n1+" de "+r.mag.tot,r.mag.n2+" de "+r.mag.tot):"")+"</table>";
+ return h+`<div class="small">«${uEsc(v.nm)}»: ${uEsc(v.txt)}. ${isFinite(v.lim)?"Grupo com Icc inicial de In ÷ 0,12 e mantido de 3 × In; confirme com a ficha do alternador.":""}</div>`}}
+{const _h=uLeafHTML; uLeafHTML=function(leaf){ if(leaf.circ.res)return '<div class="small">Circuito de reserva: não entra nos cálculos nem nos avisos.</div>'; let h=_h.apply(this,arguments); const l=S.net&&S.net.leaf[leaf.id]; if(!l||!l.Im||!l.iccMin)return h; const ln=(k,v)=>`<tr><td>${k}</td><td class="n">${v}</td></tr>`, m=v=>`<span style="color:${v>=l.Im?"var(--ok)":"var(--danger)"}">${uF(v,0)} A ${v>=l.Im?"✓":"✗"}</span>`;
+ const q=uQ(), v=q&&S.net.q[q.nome]&&S.net.q[q.nome].alt; h+='<table class="q">'+ln("Disparo magnético a partir de",uF(l.Im,0)+" A")+ln("Icc mín."+(v?" «"+uEsc(v.nm1)+"»":""),m(l.iccMin))+(l.alt!=null?ln("Icc mín. «"+uEsc(v.nm)+"»",m(l.alt)):"");
+ const p=uLeafPath(q).find(x=>x.leaf===leaf), pr=p?p.path.flatMap(n=>n.devs).filter(d=>d.t==="dj"||d.t==="fus"):[], up=pr[pr.length-2], dn=pr[pr.length-1];
+ if(up&&dn&&up.t==="dj"&&dn.t==="dj"){const lm=({B:3,C:5,D:10}[up.curva]||5)*uN(up.In), ic=S.net.q[q.nome].iccMax; h+=ln("Seletividade com "+(up.tag||(up.curva||"")+uF(uN(up.In),0)+" A"),uN(up.In)<1.6*uN(dn.In)?"não há (calibres próximos)":ic<lm?"total":"parcial, até "+uF(lm,0)+" A")}
+ return h+"</table>"}}
+// ---------- seletividade entre diferenciais ----------
+UFD.dif.push(["dsel","Seletivo (tipo S)","chk"]); UFD.dj.push(["dsel","Diferencial seletivo (tipo S)","chk"]);
+const uIsDif=d=>d.t==="dif"||(d.t==="dj"&&d.dif);
+{const _l=uDevLabels; uDevLabels=function(d){const L=_l.apply(this,arguments); return d.dsel&&uIsDif(d)?L.map(t=>/mA$/.test(t)?t+" S":t):L}}
+function uDifPairs(q){const D=uDoc().qs, up=(qq,dep)=>{ if(dep>8)return []; const n=S.net&&S.net.q[qq.nome], p=n&&n.parent&&D.find(x=>x.nome===n.parent); if(!p)return []; const f=uLeafPath(p).find(x=>x.leaf.circ.to===qq.nome); return [...up(p,dep+1),...(f?f.path.flatMap(n=>n.devs.map((d,i)=>({d,n,i,q:p}))):[])]};
+ const U=up(q,0), out=[], seen=new Set(); uLeafPath(q).forEach(({path})=>{const A=[...U,...path.flatMap(n=>n.devs.map((d,i)=>({d,n,i,q})))].filter(x=>uIsDif(x.d)); for(let i=1;i<A.length;i++){const a=A[i-1], b=A[i]; if(b.q!==q)continue; const k=a.n.id+"_"+a.i+"_"+b.n.id+"_"+b.i; if(!seen.has(k)){seen.add(k); out.push([a,b])}}}); return out}
+{const _c=uChecks; uChecks=function(q){let W=_c.apply(this,arguments); const res=new Set(uLeafPath(q).filter(x=>x.leaf.circ.res).map(x=>x.leaf.id)); W=W.filter(w=>!(w.sel&&w.sel.k==="node"&&res.has(w.sel.nid)));
+ const g=new Map(); uDifPairs(q).forEach(([a,b])=>{const ia=uN(a.d.idn), ib=uN(b.d.idn), wh=(a.q!==q?" (no "+a.q.nome+")":""); let m="";
+  if(ia<3*ib)m=`Diferencial de ${uF(ia,0)} mA${wh} a montante de ${uF(ib,0)} mA: sem seletividade. A montante deve ter pelo menos 3 vezes a sensibilidade e ser do tipo S.`;
+  else if(!a.d.dsel)m=`Diferencial de ${uF(ia,0)} mA${wh} a montante de ${uF(ib,0)} mA: tem de ser seletivo (tipo S), senão podem disparar os dois.`;
+  if(m&&!g.has(a.n.id+"_"+a.i))g.set(a.n.id+"_"+a.i,{msg:m,sel:a.q===q?{k:"dev",nid:a.n.id,i:a.i}:{k:"dev",nid:b.n.id,i:b.i}})});
+ uMap(q).forEach(e=>(e.n.devs||[]).forEach((d,i)=>{ if(d.dsel&&uIsDif(d)&&uN(d.idn)<=30)g.set("s"+e.n.id+i,{msg:"Diferencial de "+uF(uN(d.idn),0)+" mA marcado como seletivo: o tipo S não existe até 30 mA.",sel:{k:"dev",nid:e.n.id,i}})}));
+ return W.concat([...g.values()])}}
+// ---------- valores por omissão do aparelho novo: polos, calibre na entrada e poder de corte ----------
+function uIccQ(q){const r=netCalc().q[q.nome]; return r?Math.max(r.iccMax||0,r.alt&&r.alt.iccMax||0):0}
+function uPdcFor(icc){return DJ_PDC.find(v=>uN(v)*1000>=icc)||null}
+function uFixPdc(q,list){const icc=uIccQ(q); if(!icc)return; const p=uPdcFor(icc)||"50"; list.forEach(d=>{ if(d.t==="dj"&&uN(d.icc)>0&&uN(d.icc)*1000<icc)d.icc=p})}
+function uAllOf(q){const o=[]; uMap(q).forEach(e=>(e.n.devs||[]).forEach(d=>o.push(d))); return o}
+function uDefDev(q,d,e){const n=e.n, top=e.par||e.alt||n===q.root, sib=n.devs.filter(x=>x!==d); if(q.ph==="3F"){const tri=top?true:n.kids?(sib.find(x=>x.pol)?sib.some(uTri):true):(n.circ.fase==="3F"||sib.some(uTri));
+  if(d.t==="dj")d.pol=tri?(top||n.kids?"4P":"3P+N"):"1P+N"; else if(["dif","int","ct"].includes(d.t))d.pol=tri?"4P":"2P"; else if(d.t==="fus")d.pol=tri?"3P":"1P"}
+ if(top&&(d.t==="dj"||d.t==="ats")){const s=sib.find(x=>uN(x.In)>0&&["dj","int","dif","ats","fus"].includes(x.t)), r=netCalc().q[q.nome], g=e.alt?uGerIn(n.devs):0; const v=g?DJ_STD.find(x=>x>=g*.98):s?uN(s.In):r?DJ_STD.find(x=>x>=Math.max(r.Ib,40)):0; if(v)d.In=v}}
+{const wrap=(f)=>function(){const q0=uQ(), a=arguments[0], isNew=!a||typeof a!=="object"||(a.kind==="new"&&!/^blk:/.test(a.t)); if(!q0||!isNew)return f.apply(this,arguments); const old=new Set(uAllOf(q0)), r=f.apply(this,arguments), q=uQ(); if(!q)return r; let c=false; const nw=[]; uMap(q).forEach(e=>(e.n.devs||[]).forEach(d=>{ if(!old.has(d)){uDefDev(q,d,e); nw.push(d); c=true}})); if(c){uFixPdc(q,nw); uDone()} return r};
+ uDrop=wrap(uDrop); uAddCirc=wrap(uAddCirc)}
+// ---------- os meus blocos ----------
+const BLK_K="lc_ublocks"; BAK_KEYS.push(BLK_K);
+function uBlkList(){let L=null; try{L=JSON.parse(localStorage.getItem(BLK_K)||"null")}catch(e){} if(Array.isArray(L))return L.filter(b=>b&&b.id&&b.nome);
+ const D=(t,o)=>({...uDev(t,"1F"),...(o||{})}), c=(des,cabo)=>({id:0,devs:[D("dj",{In:16})],kids:null,circ:{ref:"",des,cabo,p:"",fase:"auto",ex:false}});
+ return [{id:"ex1",nome:"Diferencial + 3 tomadas",node:{id:0,devs:[D("dif",{In:40,idn:"30"})],kids:[c("Tomadas","XV 3G2,5"),c("Tomadas","XV 3G2,5"),c("Tomadas","XV 3G2,5")]}},{id:"ex2",nome:"Relógio + contactor",devs:[D("rel"),D("ct")]}]}
+function uBlkSave(L){try{localStorage.setItem(BLK_K,JSON.stringify(L)); return true}catch(e){toast("Não deu para guardar o bloco neste computador.",3500); return false}}
+const uBlkOf=t=>/^blk:/.test(t||"")?uBlkList().find(b=>"blk:"+b.id===t):null;
+const uBlkDevs=b=>{const o=[...(b.devs||[])]; if(b.node)uWalk(b.node,n=>o.push(...n.devs)); return o};
+function uBlkClean(n){const c=JSON.parse(JSON.stringify(n)); uWalk(c,x=>{x.id=0; delete x.sec; delete x.dx; delete x.gb; x.devs.forEach(d=>delete d.gy); if(x.circ){x.circ.ref=""; ["src","pl","to","L","gm"].forEach(k=>delete x.circ[k])}}); return c}
+{const _v=uValidSlots; uValidSlots=function(pl){const b=pl&&pl.kind==="new"&&uBlkOf(pl.t); if(!b)return _v.apply(this,arguments); const s=_v({kind:"new",t:b.node?"circ":uBlkDevs(b).some(d=>d.t==="ats")?"ats":"dj"}); return s.filter(x=>x.k!=="join")}}
+{const _d=uDrop; uDrop=function(pl,slot){const b=pl&&pl.kind==="new"&&uBlkOf(pl.t); if(!b)return _d.apply(this,arguments); const q=uQ(); if(!q)return; if(!slot){toast("Largue o bloco num dos pontos assinalados a laranja.");return} const e=uMap(q).get(slot.nid); if(!e)return; uPush(); let nw;
+  if(b.node){const n=uClone(b.node); if(slot.sec!=null)n.sec=slot.sec; e.n.kids.splice(slot.idx,0,n); nw=[]; uWalk(n,x=>nw.push(...x.devs)); UNI.sel={k:"node",nid:n.id}}
+  else {nw=JSON.parse(JSON.stringify(b.devs)); if(slot.k==="chain"){e.n.devs.splice(slot.i,0,...nw); UNI.sel={k:"dev",nid:e.n.id,i:slot.i}} else {const n=uLeaf(nw); if(slot.sec!=null)n.sec=slot.sec; e.n.kids.splice(slot.idx,0,n); UNI.sel={k:"node",nid:n.id}}}
+  uFixPdc(q,nw); uDone()}}
+function uBlkTiles(){const m=$("unimods"); if(!m)return; m.querySelectorAll(".ublk").forEach(x=>x.remove()); const L=uBlkList(); if(!L.length)return;
+ const f=document.createDocumentFragment(), h=document.createElement("div"); h.className="umodh ublk"; h.textContent="Os meus blocos"; f.appendChild(h);
+ L.forEach(b=>{const t="blk:"+b.id; UNAME[t]=b.nome; const d=document.createElement("div"); d.className="umod ublk"; d.dataset.t=t; d.dataset.tip=b.nome+" · "+uBlkDevs(b).length+" aparelho(s)"; d.style.position="relative"; const d0=uBlkDevs(b)[0];
+  d.innerHTML=uTileSVG(b.node&&!b.node.kids?"circ":d0?d0.t:"circ")+`<span style="padding-right:18px">${uEsc(b.nome)}</span><button title="Apagar este bloco" style="position:absolute;right:2px;top:2px;min-height:18px;padding:0 5px;font-size:11px;opacity:.7">✕</button>`; uTileBind(d);
+  const x=d.querySelector("button"); x.addEventListener("pointerdown",ev=>ev.stopPropagation()); x.onclick=ev=>{ev.stopPropagation(); if(confirm("Apagar o bloco «"+b.nome+"»? Os esquemas onde foi usado não mudam.")){ if(UNI.arm===t)uEscape(); uBlkSave(uBlkList().filter(y=>y.id!==b.id)); uBlkTiles()}}; f.appendChild(d)}); m.prepend(f)}
+function uTileBind(b){b.addEventListener("pointerdown",ev=>{ev.preventDefault(); b.setPointerCapture(ev.pointerId); UNI.pal={t:b.dataset.t,x:ev.clientX,y:ev.clientY,moved:false}});
+ b.addEventListener("pointermove",ev=>{const p=UNI.pal; if(!p)return; if(!p.moved&&Math.hypot(ev.clientX-p.x,ev.clientY-p.y)>6){p.moved=true; UNI.arm=null; uPalOn(); UNI.drag={pl:{kind:"new",t:p.t}}; uHint()} if(p.moved){uGhost(UNAME[p.t],ev.clientX,ev.clientY); if(uOverSvg(ev.clientX,ev.clientY)&&UNI.L){const [x,y]=uPt(ev.clientX,ev.clientY); UNI.near=uNearest(UNI.drag.pl,x,y)} else UNI.near=null; uSlots()}});
+ const end=ev=>{const p=UNI.pal; UNI.pal=null; if(!p)return; $("unighost").style.display="none"; if(p.moved){const pl=UNI.drag&&UNI.drag.pl; UNI.drag=null; const s=ev.type==="pointerup"&&uOverSvg(ev.clientX,ev.clientY)?UNI.near:null; UNI.near=null; if(pl&&s)uDrop(pl,s); else {uSlots(); uHint()}} else {UNI.arm=UNI.arm===p.t?null:p.t; uPalOn(); UNI.near=null; uSlots(); uHint()}};
+ b.addEventListener("pointerup",end); b.addEventListener("pointercancel",end)}
+{const _o=openUni; openUni=function(){const r=_o.apply(this,arguments); uBlkTiles(); return r}} {const _o=uShowQ; uShowQ=function(){const r=_o.apply(this,arguments); uBlkTiles(); return r}}
+function uBlkDialog(e){const n=e.n, node=!e.par&&!e.alt&&!!e.p, cur=e.k==="dev"?e.i:-1, nm=node&&n.circ&&n.circ.des||(n.kids&&n.devs[0]?UNAME[n.devs[0].t]+" + "+n.kids.length+" circuitos":n.devs.map(d=>UNAME[d.t]).join(" + "));
+ xDlg("Guardar como bloco",`<label>Nome do bloco</label><input id="blN" value="${uEsc(String(nm||"Bloco").split("\n")[0].slice(0,60))}">`+(node?`<label class="chk"><input type="radio" name="blM" value="node" ${cur<0?"checked":""}> ${n.kids?"O grupo inteiro, com os "+n.kids.length+" circuitos":"O circuito inteiro (aparelhos, designação, cabo e potência)"}</label><label class="chk"><input type="radio" name="blM" value="devs" ${cur>=0?"checked":""}> Só estes aparelhos:</label>`:"")
+  +`<div style="padding-left:${node?18:0}px">`+n.devs.map((d,i)=>`<label class="chk"><input type="checkbox" class="blD" value="${i}" checked> ${uEsc(UNAME[d.t]+" "+uDevLabels(d).slice(0,3).join(" "))}</label>`).join("")+`</div><div class="small" style="margin-top:6px">Fica em «Os meus blocos», no topo dos módulos, neste computador. Vai também em Ficheiro › Exportar definições.</div>`,
+  b=>{const m=b.querySelector("input[name=blM]:checked"), nome=b.querySelector("#blN").value.trim()||"Bloco", o={id:Date.now().toString(36)+Math.floor(Math.random()*1e3),nome}; if(m&&m.value==="node")o.node=uBlkClean(n); else {const ix=[...b.querySelectorAll(".blD:checked")].map(x=>+x.value); if(!ix.length){toast("Escolha pelo menos um aparelho.",3000); return} o.devs=ix.map(i=>{const d=JSON.parse(JSON.stringify(n.devs[i])); delete d.gy; return d})}
+   if(uBlkSave([o,...uBlkList()])){uBlkTiles(); toast("Bloco «"+nome+"» guardado no topo dos módulos.",3000)}},"Guardar")}
+// ---------- reservas e ocupação ----------
+function uAddRes(nid,k){const q=uQ(), e=uMap(q).get(nid); if(!e||!e.n.kids)return; uPush(); const n=uLeaf(k==="eq"?[uDev("dj",q.ph)]:[],{des:"Reserva",res:k}); if(e.n.kids.length&&e.n.kids[e.n.kids.length-1].sec!=null)n.sec=e.n.kids[e.n.kids.length-1].sec; e.n.kids.push(n); uFixPdc(q,n.devs); UNI.sel={k:"node",nid:n.id}; uDone()}
+function uModN(d){const p=UPOLN[d.pol]||0, I=uN(d.In); if(I>125)return null; switch(d.t){case "dj":return p+(d.dif?(p>2?3:2):0); case "dif":return p>2?4:2; case "int":return p; case "fus":return p; case "ct":return p>2?3:(I>25?2:1); case "rel":return 2; case "tr":return 4; case "dst":return 4; case "sin":return 1; case "kwh":return 4; case "ana":return 4; default:return 0}}
+function uOcup(q){let m=0, big=0; uMap(q).forEach(e=>(e.n.devs||[]).forEach(d=>{const v=uModN(d); if(v==null)big++; else m+=v})); const L=uLeafPath(q).map(x=>x.leaf); const eq=L.filter(l=>l.circ.res==="eq").length, esp=L.filter(l=>l.circ.res==="esp").length; return {m,big,eq,esp,n:L.length}}
+const Q_MOD=[12,18,24,36,48,54,72,96,120,144,168,192,216,240,288];
+function uOcHTML(q){const o=uOcup(q), T=uN(q.mod), ln=(k,v)=>`<tr><td>${k}</td><td class="n">${v}</td></tr>`; const s=Q_MOD.find(v=>v*.8>=o.m);
+ return '<table class="q">'+ln("Saídas de reserva",o.n?`${o.eq+o.esp} de ${o.n} (${uF((o.eq+o.esp)/o.n*100,0)} %)`:"-")+(o.eq||o.esp?ln("Equipadas / só espaço",o.eq+" / "+o.esp):"")+ln("Módulos ocupados (estimativa)",o.m)+(T>0?ln("Espaço livre",`<b style="color:${(T-o.m)/T<.2?"var(--danger)":"var(--ok)"}">${uF((T-o.m)/T*100,0)} %</b> (${T-o.m} de ${T})`):s?ln("Quadro para 20 % livre",s+" módulos"):"")+'</table>'+(o.big?`<div class="small">${o.big} aparelho(s) acima de 125 A não contados: não são modulares.</div>`:"")}
+{const _s=uSum; uSum=function(){const r=_s.apply(this,arguments), e=$("uniOc"), q=uQ(); if(e&&q)e.innerHTML=uOcHTML(q); return r}}
+// ---------- dimensionar ----------
+function uCabMk(cabo,s,tri){const c=String(cabo||""), cs=cabSec(c), pre=((c.match(/^(.*?)(?=\d+\s*[GgxX×]\s*\d)/)||[])[1]||"").trim()||"XV", f=v=>String(v).replace(".",","); let nm=/^H07V/i.test(pre)?(s<=6?"H07V-U":"H07V-R"):pre;
+ const u=ctuList().find(x=>c.toUpperCase().startsWith(x.nome.toUpperCase())); if(u)nm=u.nome; const n=tri?(cs&&cs.n===4?4:5):3; if(/^H07V/i.test(nm))return nm+" "+n+"x"+f(s); return s<=35||!tri?nm+" "+n+"G"+f(s):nm+" "+(n-1)+"x"+f(s)+"+"+f(cabSR(s))+"G"}
+function uDimPlan(q,only){const N=netCalc(), r=N.q[q.nome]; if(!r)return {rows:[],notes:[]}; const {res}=uPhases(q), LP=uLeafPath(q), rows=[], notes=[], nI=new Map(), In=d=>nI.has(d)?nI.get(d):uN(d.In), A=v=>uF(v,1)+" A";
+ const add=(ref,it,de,pa,why,fn,on)=>rows.push({ref,it,de,pa,why,fn,on:on!==false}), icc=uIccQ(q), pdc=uPdcFor(icc); if(icc&&!pdc)notes.push("Icc máx. de "+uF(icc/1000,1)+" kA: acima dos poderes de corte da lista (50 kA). Escolha a aparelhagem à mão.");
+ const refs=new Map(LP.map(({leaf},k)=>[leaf,leaf.circ.ref||("C"+(k+1))]));
+ LP.forEach(({leaf,path})=>{const c=leaf.circ, R=refs.get(leaf); if((only&&leaf!==only)||c.res||path.some(n=>n.devs.some(d=>/^mt|^trp/.test(d.t))))return; const tri=res.get(leaf.id)==="3F", P=uLeafP(leaf), Ib=tri?P*1000/(Math.sqrt(3)*400*NET_COS):P*1000/(NET_U0*NET_COS), l=N.leaf[leaf.id]||{}, cab=cabById(c.src);
+  let nS=null, own=[...leaf.devs].reverse().find(d=>d.t==="dj"||d.t==="fus"), I; if(!P)notes.push(R+": sem potência, por isso o calibre não foi verificado pela carga.");
+  if(!own){I=DJ_STD.find(v=>v>=Math.max(Ib,/ilumina/i.test(c.des||"")?10:16))||16; const p=tri?"3P+N":"1P+N"; add(R,"Disjuntor","não tem","C"+I+" A "+p,P?"Ib "+A(Ib):"valor de base",()=>{const k=leaf.devs.map(d=>d.t).lastIndexOf("dif"); leaf.devs.splice(k+1,0,{...uDev("dj",q.ph),In:I,pol:p,icc:pdc||"50"})})}
+  else {I=uN(own.In); if(Ib>I){const v=DJ_STD.find(v=>v>=Ib); if(v){add(R,"Calibre",A(I),A(v),"Ib "+A(Ib),()=>own.In=v); I=v}}}
+  const cabo=cab?cabCalc(cab).desig:c.cabo, cs=cabSec(cabo), fix=!!(cab||c.ex), iz=uCableIz(cabo,tri), okI=z=>own&&own.t==="fus"?1.6*I<=1.45*z:I<=z;
+  if(fix){ if(iz&&!okI(iz.Iz)){const v=[...DJ_STD].reverse().find(v=>v<=(own&&own.t==="fus"?.9:1)*iz.Iz); if(own&&v&&v>=Ib){add(R,"Calibre",A(uN(own.In)),A(v),"cabo "+(c.ex?"existente":"da planta")+" "+cabo+", Iz "+A(iz.Iz),()=>own.In=v); const k=rows.findIndex(x=>x.ref===R&&x.it==="Calibre"); if(k<rows.length-1)rows.splice(k,1); I=v} else notes.push(R+": o cabo "+cabo+" não chega (Iz "+A(iz.Iz)+", Ib "+A(Ib)+"). Aumente-o "+(cab?"na planta.":"à mão, está marcado como existente."))}}
+  else if(cs&&(cs.par>1||/\d\s*[xX×]\s*1\s*[xX×]/.test(cabo))){ if(iz&&!okI(iz.Iz))notes.push(R+": cabo em paralelo ou unipolar "+cabo+" sem Iz suficiente. Ajuste-o à mão.")}
+  else {const base=cs?cs.s:/ilumina/i.test(c.des||"")?1.5:2.5, lim=l.lim||(uUso(leaf)==="ilum"?3:5), L=l.L||uN(c.L)||0, du=s=>(r.du||0)+netDU(P,L,s,tri); let best=null, by="";
+   for(const s of SECS){ if(s<base)continue; const z=uCableIz(uCabMk(cabo,s,tri),tri); if(!z)continue; if(!okI(z.Iz)){by="Iz ≥ "+A(I); continue} if(P>0&&L>0&&!l.feed&&(r.du||0)<lim&&du(s)>lim){by="queda de tensão ≤ "+lim+" %"; continue} best={s,z}; break}
+   if(best&&(!cs||best.s!==cs.s)){const nv=uCabMk(cabo,best.s,tri); add(R,"Cabo",cabo||"não tem",nv,(by||"Iz ≥ "+A(I))+" (Iz "+A(best.z.Iz)+(P>0&&L>0&&!l.feed?", ΔU "+uF(du(best.s))+" %":"")+")",()=>c.cabo=nv); nS=cabSec(nv)} else if(!best)notes.push(R+": nenhum cabo simples até 240 mm² chega para "+A(I)+". Use cabos em paralelo.");
+   if(!L&&!l.feed)notes.push(R+": sem comprimento, a queda de tensão não foi verificada.")}
+  if(own)nI.set(own,I);
+  if(tri)leaf.devs.forEach(d=>{ if(d.pol&&!uTri(d)&&(UPOLN[d.pol]||0)){const p=d.t==="dj"?"3P+N":d.t==="fus"?"3P":"4P"; add(R,"Polos ("+UNAME[d.t].toLowerCase()+")",d.pol,p,"circuito trifásico",()=>d.pol=p)}});
+  if(own&&own.t==="dj"&&own.curva!=="B"&&l.iccMin){const zr=nS?NET_RMIN*l.L*(1/nS.s+1/nS.spe):l.zr, ic=(t,lim)=>Math.min(lim,.95*NET_U0/Math.hypot(t.rlm+zr,t.xl+l.zx)), v=[ic(r.st,Infinity),...(r.alt&&r.alt.st?[ic(r.alt.st,r.alt.lim)]:[])], mn=Math.min(...v), k=({C:10,D:20}[own.curva]||10); if(mn<k*I&&mn>=5*I)add(R,"Curva",own.curva,"B","Icc mín. "+uF(mn,0)+" A abaixo do disparo magnético; confirme as correntes de arranque",()=>own.curva="B",false)}
+ });
+ // aparelhos a montante e poder de corte
+ const inS=n=>{const o=[]; uWalk(n,x=>x.devs.forEach(d=>{ if((d.t==="dj"||d.t==="fus"))o.push(In(d))})); return Math.max(0,...o)};
+ const nm=(n,d)=>(d.tag||UNAME[d.t])+(n===q.root?" geral":" do grupo"); const {ld}=uPhases(q), IbQ=Math.max(r.Ib||0,(q.ph==="3F"?Math.max(ld.L1,ld.L2,ld.L3):ld.L1)*uKs(q)*1000/(NET_U0*NET_COS));
+ const hasMT=q.root.devs.some(d=>/^mt|^trp/.test(d.t));
+ if(!hasMT){const rec=(n,up)=>{ if(only&&n!==only&&!uDesc(n,only.id))return; let U=up.slice(); [...n.devs].forEach((d,i)=>{ if(d.t==="dj"||d.t==="fus"){ if(n.kids){const dn=Math.max(0,...n.kids.map(inS),...n.devs.slice(i+1).filter(x=>x.t==="dj"||x.t==="fus").map(In)), nd=Math.max(dn,n===q.root?IbQ:0); if(nd>In(d)+.01){const v=DJ_STD.find(x=>x>=nd); if(v){add(nm(n,d),"Calibre",A(uN(d.In)),A(v),dn>=IbQ||n!==q.root?"há "+A(dn)+" a jusante; confirme o cabo que o alimenta":"Ib do quadro "+A(IbQ),()=>d.In=v); nI.set(d,v)}}} U.push(In(d))}
+    else if(d.t==="dif"||d.t==="int"||d.t==="ct"&&n.kids){const dn=Math.max(0,...(n.kids||[]).map(inS),...n.devs.slice(i+1).filter(x=>x.t==="dj"||x.t==="fus").map(In)), ok=U.some(v=>v<=uN(d.In)), nd=Math.max(ok?0:dn,n===q.root?IbQ:0); if(nd>uN(d.In)+.01){const v=CG_STD.find(x=>x>=nd); if(v){add(n.kids?nm(n,d):refs.get(n)||"",n.kids?"Calibre":"Calibre ("+UNAME[d.t].toLowerCase()+")",A(uN(d.In)),A(v),ok||nd>dn?"Ib do quadro "+A(IbQ):"sem proteção a montante e há "+A(dn)+" a jusante",()=>d.In=v); if(n.kids&&d.t==="dif"&&v>125)notes.push("Diferencial de "+A(v)+": acima de 125 A use disjuntor com bloco ou toro diferencial.")}}}
+    else if(d.t==="ats"){const a=uAlts([d])[0], last=L=>[...L].reverse().find(x=>uIsProt(x)), p=[last(n.devs.slice(0,i)),a&&last(a.in2.devs)].filter(Boolean).map(In), nd=Math.max(IbQ*(n===q.root?1:0),...p,0); if(nd>uN(d.In)+.01){const v=CG_STD.find(x=>x>=nd); if(v)add(nm(n,d),"Calibre",A(uN(d.In)),A(v),"proteção das entradas",()=>d.In=v)}}});
+    (n.kids||[]).forEach(k=>rec(k,U))}; rec(q.root,[]);
+  if(pdc){const g=new Map(); uMap(q).forEach(e=>{ if(only&&e.n!==only)return; (e.n.devs||[]).forEach(d=>{ if(d.t==="dj"&&uN(d.icc)>0&&uN(d.icc)*1000<icc){const k=d.icc; if(!g.has(k))g.set(k,[]); g.get(k).push(d)}})}); g.forEach((L,k)=>add(L.length+" disjuntor"+(L.length>1?"es":""),"Poder de corte",k+" kA",pdc+" kA","Icc máx. no quadro "+uF(icc/1000,1)+" kA",()=>L.forEach(d=>d.icc=pdc)))}
+  if(!only){const s=new Set(); uDifPairs(q).forEach(([a,b])=>{ if(a.q===q&&!a.d.dsel&&!s.has(a.d)&&uN(a.d.idn)>=3*uN(b.d.idn)&&uN(a.d.idn)>30){s.add(a.d); add(nm(a.n,a.d),"Diferencial",uF(uN(a.d.idn),0)+" mA",uF(uN(a.d.idn),0)+" mA S","seletivo com "+uF(uN(b.d.idn),0)+" mA a jusante",()=>a.d.dsel=true)}})}}
+ return {rows,notes:[...new Set(notes)]}}
+function uDimDialog(only){const q=uQ(); if(!q)return; const P=uDimPlan(q,only), nt=P.notes.length?`<details style="margin-top:8px" ${P.rows.length?"":"open"}><summary class="small">${P.notes.length} ponto(s) que a app não resolve sozinha</summary><div class="small" style="line-height:1.5">${P.notes.map(uEsc).join("<br>")}</div></details>`:"";
+ const base='<div class="small" style="margin-top:8px">Cos φ 0,9, 30 °C, cabos em tubo (método B) e sem agrupamento. Confirme nos casos com muitos cabos juntos ou locais quentes.</div>';
+ if(!P.rows.length){xDlg("Dimensionar",`<div>Não há nada a propor${only?" neste circuito":""}.</div>`+nt+base,()=>{},"Fechar"); return}
+ const td='style="padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top"';
+ xDlg("Dimensionar: "+P.rows.length+" proposta"+(P.rows.length>1?"s":""),`<label class="chk"><input type="checkbox" id="dimAll" checked> Marcar todas</label><div style="max-height:48vh;overflow:auto"><table style="border-collapse:collapse;font-size:12.5px;width:100%"><tr>${["","Onde","O quê","Atual","Proposta","Porquê"].map(t=>`<th ${td}>${t}</th>`).join("")}</tr>${P.rows.map((x,i)=>`<tr><td ${td}><input type="checkbox" class="dimC" value="${i}" ${x.on?"checked":""}></td><td ${td}><b>${uEsc(x.ref)}</b></td><td ${td}>${uEsc(x.it)}</td><td ${td}>${uEsc(x.de)}</td><td ${td}><b>${uEsc(x.pa)}</b></td><td ${td}>${uEsc(x.why)}</td></tr>`).join("")}</table></div>`+nt+base,
+  b=>{const ix=[...b.querySelectorAll(".dimC:checked")].map(c=>+c.value); if(!ix.length)return; uPush(); ix.forEach(i=>P.rows[i].fn()); uDone(); toast(ix.length+" alteração(ões) aplicadas. Ctrl+Z desfaz todas.",3500)},"Aplicar as marcadas");
+ const a=$("dimAll"); if(a){a.checked=P.rows.every(x=>x.on); a.onchange=()=>$("mbox").querySelectorAll(".dimC").forEach(c=>c.checked=a.checked)}}
+// ---------- painel ----------
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), q=uQ(); if(!box||!q)return r; const e=uResolve(), mk=(l,after)=>{const d=document.createElement("div"); d.innerHTML=uBtns(l); if(after)after.after(d); else box.appendChild(d); return d};
+ const bts=box.querySelector(".btns:has(#ubAdd)")||box.querySelector(".btns:has(#ubDel)"), nid=e&&e.k==="node"&&e.n.kids?e.n.id:!e?q.root.id:null;
+ if(nid!=null&&bts){mk([...(nid===q.root.id?[["ubDim","Dimensionar…","Propõe calibres, cabos, polos e poder de corte; aplica só o que marcar"]]:[["ubBlk","Guardar como bloco…"]]),["ubRsE","+ Reserva equipada"],["ubRsV","+ Espaço de reserva"]],bts); uOn("ubDim",()=>uDimDialog()); uOn("ubRsE",()=>uAddRes(nid,"eq")); uOn("ubRsV",()=>uAddRes(nid,"esp")); uOn("ubBlk",()=>uBlkDialog(e))}
+ else if(e&&e.k==="dev"&&bts){mk([["ubBlk","Guardar como bloco…"]],bts); uOn("ubBlk",()=>uBlkDialog(e))}
+ else if(e&&e.k==="node"&&e.p&&!e.n.kids){const L=e.n, lb=box.querySelector(".btns:has(#ubDel)"); if(lb){mk([["ubDim","Dimensionar…"],["ubBlk","Guardar como bloco…"]],lb); uOn("ubDim",()=>uDimDialog(L)); uOn("ubBlk",()=>uBlkDialog(e))}
+  const s=document.createElement("div"); s.innerHTML=uFields([["res","Reserva","sel",[["","Não"],["eq","Equipada (com disjuntor)"],["esp","Só espaço"]]]],{res:L.circ.res||""}); s.id="uResF"; box.prepend(s); s.querySelector("[data-k]").onchange=ev=>{const v=ev.target.value; uPush(); if(v)L.circ.res=v; else delete L.circ.res; if(v&&!L.circ.des)L.circ.des="Reserva"; if(!v&&L.circ.des==="Reserva")L.circ.des=""; if(v==="esp")L.devs=[]; else if(!L.devs.length){const d=uDev("dj",q.ph); L.devs=[d]; uFixPdc(q,[d])} uDone()}}
+ if(!e||(e.k==="node"&&!e.p)){const sm=box.querySelector("#unisum"); if(sm){const d=document.createElement("div"); d.innerHTML='<h3>Ocupação e reserva</h3>'+uFields([["mod","Módulos do quadro (total)","num",null,"ex.: 72"]],q)+'<div id="uniOc">'+uOcHTML(q)+'</div>'; sm.after(d); uBind(d,q,()=>{ if(q.mod==="")delete q.mod})}}
+ const i2=box.querySelector("#uIn2"); if(i2&&e&&e.k==="dev"){const a=e.n.devs[e.i].in2; if(a&&a.on){const s=document.createElement("div"); s.innerHTML=uFields([["L","Comprimento do cabo 2 (m)","num"],["icc","Icc da fonte 2 (kA)","num",null,"vazio = calculado"]],a); i2.querySelector(".small").before(s); uBind(s,a)}}
+ return r}}
 
 /* ================= Arranque ================= */
 </script>
