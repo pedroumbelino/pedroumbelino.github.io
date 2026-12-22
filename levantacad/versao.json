@@ -1,12 +1,13 @@
 {
- "versao": "63",
+ "versao": "64",
  "data": "2026-12-22",
  "notas": [
+  "Esquema de quadro: texto do topo da folha à escolha (o que aparece, título, texto seu ou nada), e o esquema aproveita o espaço que sobra.",
+  "O esquema reduz-se sozinho para caber na folha escolhida.",
   "Esquema de quadro: «+ Circuitos existentes» põe uma coluna a azul para os circuitos que se mantêm, sem referência, cálculo nem avisos.",
   "Esquema de quadro: PE no barramento geral, só na legenda ou como barra desenhada com ligação à terra; também PEN ou texto próprio.",
   "O motor do inversor de fontes passa a ser um acessório que se liga e desliga.",
   "Esquema de quadro: clique num cabo para o marcar como existente (azul); entradas, barramentos, circuitos ou o quadro todo marcam-se de uma vez.",
-  "Botão «Centrar na folha» na barra do esquema.",
-  "Esquema de quadro: as duas entradas do inversor ficam simétricas e à mesma altura, e os cabos arrastam-se diretamente."
+  "Botão «Centrar na folha» na barra do esquema."
  ]
 }

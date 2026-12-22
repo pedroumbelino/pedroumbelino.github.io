@@ -3247,7 +3247,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  // enquadramento na folha: formato A3…A0 (ou maior), moldura como nas plantas, coluna da VR à direita
  // papel e orientação escolhidos (ou automático) e, se pedido, o esquema centrado na área livre da folha
  const BB=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9; const g=(x,y)=>{a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}; P.forEach(p=>{ if(p.k==="l"){g(p.x1,p.y1);g(p.x2,p.y2)} else if(p.k==="pl")p.pts.forEach(v=>g(v[0],v[1])); else if(p.k==="c"){g(p.x-p.r,p.y-p.r);g(p.x+p.r,p.y+p.r)} else if(p.k==="t"&&!p.rot&&p.lay!=="TB"){const w=String(p.s).length*(p.h||2)*.5, o=p.a==="m"?w/2:p.a==="e"?w:0; g(p.x-o,p.y-(p.h||2)); g(p.x-o+w,p.y)}}); return {a,b,c,d}})();
- const xL=Math.min(X0-HW,BB.a), xR=Math.max(XR,ALR-10,...PARX.map(v=>v+26))+16, pg=q.pg||{}, cw=xR-xL, ch=yb, needW=cw+32+8+88.19+5, needH=34+ch+14, vert=pg.ori==="v";
+ const xL=Math.min(X0-HW,BB.a), xR=Math.max(XR,ALR-10,...PARX.map(v=>v+26))+16, pg=q.pg||{}, cw=xR-xL, HI=uHeadItems(q,tot,leaves,NQ), ch=yb-BB.b, needW=cw+32+8+88.19+5, needH=uHead(q,HI,pg.ori==="v"?297:420).top+ch+10, vert=pg.ori==="v";
  const FM={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]}; let SZ=null;
  const PLUS={"A4+":[210,594],"A3+":[297,765],"A2+":[420,841],"A1+":[594,1189],"A0+":[841,1682]};
  if(pg.fmt==="pers")SZ={w:Math.max(100,uN(pg.pw)||420),h:Math.max(100,uN(pg.ph)||297)};
@@ -3255,26 +3255,23 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  else if(FM[pg.fmt]){const f=FM[pg.fmt]; SZ=vert?{w:f[1],h:f[0]}:{w:f[0],h:f[1]}}
  else if(vert){for(const k2 of ["A4","A3","A2","A1","A0"]){const f=FM[k2]; if(f[1]>=needW&&f[0]>=needH){SZ={w:f[1],h:f[0]}; break}} if(!SZ)SZ={w:Math.max(841,Math.ceil(needW)),h:Math.max(1189,Math.ceil(needH))}}
  else SZ=uSheetSize(needW,needH);
- const Wd=SZ.w, Hd=SZ.h, fit=needW<=Wd+.01&&needH<=Hd+.01; let ox=32-xL, oy=34;
- if(pg.ctr){const aw=Wd-5-88.19-8-32, ah=Hd-5-6-34; ox=Math.max(32-BB.a,32+(aw-(BB.c-BB.a))/2-BB.a); oy=Math.max(34-Math.max(0,BB.b),34+(ah-(BB.d-BB.b))/2-BB.b)}
- if(UNI.frz&&pg.ctr){ox=UNI.frz[0]; oy=UNI.frz[1]}
- const sh=o=>{ if(o.k==="l"){o.x1+=ox;o.x2+=ox;o.y1+=oy;o.y2+=oy} else if(o.k==="pl"){o.pts=o.pts.map(q=>[q[0]+ox,q[1]+oy])} else {o.x+=ox;o.y+=oy}};
+ const Wd=SZ.w, Hd=SZ.h, HD=uHead(q,HI,Wd), aw=Wd-5-88.19-8-32, ah=Hd-9-HD.top, bw=BB.c-BB.a; let KS=pg.noshr?1:Math.max(.5,Math.min(1,aw/Math.max(1,cw-10),ah/Math.max(1,ch))); if(UNI.frz)KS=UNI.frz[2]; const fit=(cw-10)*KS<=aw+.01&&ch*KS<=ah+.01; let ox=32-xL*KS, oy=HD.top-BB.b*KS;
+ if(pg.ctr){ox=32+Math.max(0,(aw-bw*KS)/2)-BB.a*KS; oy=HD.top+Math.max(0,(ah-ch*KS)/2)-BB.b*KS}
+ if(UNI.frz){ox=UNI.frz[0]; oy=UNI.frz[1]}
+ const SX=x=>x*KS+ox, SY=y=>y*KS+oy, sh=o=>{ if(o.k==="l"){o.x1=SX(o.x1);o.x2=SX(o.x2);o.y1=SY(o.y1);o.y2=SY(o.y2)} else if(o.k==="pl"){o.pts=o.pts.map(q=>[SX(q[0]),SY(q[1])])} else {o.x=SX(o.x);o.y=SY(o.y); if(o.k==="c")o.r*=KS; else if(o.k==="t")o.h=(o.h||2)*KS}};
  uWalk(q.root,n=>{const m=LM.get(n), D=n.devs, one=m.ti==null, C=one&&cols2(D,m.cx), wsel=i=>({k:"wire",nid:n.id,i}); if(!one)return; const a0=uAlts(D)[0];
   if(!(a0))WV(n.id,m.cx,n===q.root?TOP-9:m.y0,D.length?m.dy[0]:m.ye,wsel(0)); D.forEach((d,i)=>{ if(i&&!uAlts([d]).length)WV(n.id,C.xs[i],m.dy[i-1]+uH(D[i-1]),m.dy[i],wsel(i))});
   WV(n.id,m.cx,m.ye,n.kids?m.by:yt,wsel(D.length))});
  PAR.forEach((pn,k)=>{const cy=chainY(pn.devs,TOP,0); if(!uAlts(pn.devs).length)WV(pn.id,PARX[k],TOP-6,TOP+UGAP,{k:"wire",nid:pn.id,i:0}); WV(pn.id,PARX[k],cy.ye,LM.get(q.root).by,{k:"wire",nid:pn.id,i:pn.devs.length})});
  {const isN=h=>h.k==="node"; const a=hits.filter(isN), b=hits.filter(h=>!isN(h)); hits.length=0; hits.push(...a,...WH,...b)}
- P.forEach(sh); hits.forEach(h=>{h.x+=ox;h.y+=oy; if(h.E!=null){h.E+=oy; h.ly+=oy}}); slots.forEach(s=>{s.x+=ox;s.y+=oy; if(s.y2!=null)s.y2+=oy});
- const colX=[], busY=[]; uWalk(q.root,n=>{const m=LM.get(n); colX.push({id:n.id,x:m.cx+ox,dx:m.cx-m.ax0,h:n,kx:"dx",leaf:!n.kids}); if(n.kids)busY.push({id:n.id,y:m.by+oy})}); PAR.forEach((pn,k)=>colX.push({id:pn.id,x:PARX[k]+ox,dx:PARX[k]-PAR0[k],h:pn,kx:"dx"})); AL.forEach(a=>colX.push({...a,x:a.x+ox,mir:a.mir+ox})); devY.forEach(d=>d.y+=oy);
+ P.forEach(sh); hits.forEach(h=>{h.x=SX(h.x);h.y=SY(h.y);h.w*=KS;h.h*=KS; if(h.E!=null){h.E=SY(h.E); h.ly=SY(h.ly)}}); slots.forEach(s=>{s.x=SX(s.x);s.y=SY(s.y); if(s.y2!=null)s.y2=SY(s.y2)});
+ const colX=[], busY=[]; uWalk(q.root,n=>{const m=LM.get(n); colX.push({id:n.id,x:SX(m.cx),dx:m.cx-m.ax0,h:n,kx:"dx",leaf:!n.kids}); if(n.kids)busY.push({id:n.id,y:SY(m.by)})}); PAR.forEach((pn,k)=>colX.push({id:pn.id,x:SX(PARX[k]),dx:PARX[k]-PAR0[k],h:pn,kx:"dx"})); AL.forEach(a=>colX.push({...a,x:SX(a.x),mir:SX(a.mir)})); devY.forEach(d=>d.y=SY(d.y));
  const M=(x1,y1,x2,y2,w)=>P.push({k:"l",x1,y1,x2,y2,lay:"MD",w});
  const TM=(x,y,s,o)=>P.push({k:"t",x,y,s:String(s),h:2.2,a:"s",lay:"MD",...(o||{})});
  M(25,5,Wd-5,5,.5); M(Wd-5,5,Wd-5,Hd-5,.5); M(Wd-5,Hd-5,25,Hd-5,.5); M(25,Hd-5,25,5,.5);
- TM(32,15,"Esquema unifilar · "+(q.nome||"Quadro"),{h:4.5,b:true});
- const sub=[]; if(q.local)sub.push("Local: "+q.local); if(q.ptm)sub.push("Média tensão ("+(q.orig||"")+") · transformação para 400/230 V"); else sub.push((tri?"Trifásico 400/230 V":"Monofásico 230 V")+" · potência instalada "+uF(tot)+" kW"+((nc,mn)=>(mn&&uManNoP(q)?" (sem os circuitos existentes)":"")+(nc?" · "+nc+" circuito"+(nc>1?"s":""):"")+(mn?(nc?" e":" ·")+" circuitos existentes a manter":""))(leaves.filter(l=>!uIsMan(l)).length,leaves.some(uIsMan)));
- if(NQ&&!q.ptm)sub.push("Queda de tensão até ao quadro "+uF(NQ.du)+" % · Icc máx. no barramento "+uF(NQ.iccMax/1000,2)+" kA · Ib "+uF(NQ.Ib,1)+" A (ks "+uF(uKs(q))+") · "+NQ.esq+(uN(q.preq)>0?" · potência a requisitar "+uF(uN(q.preq))+" kVA":NQ.root===q.nome&&NQ.pc!==undefined&&!q.gen&&!uManNoP(q)?" · potência a contratar "+(NQ.pc?uF(NQ.pc)+" kVA":"BTE"):""));
- {const mc=Math.max(30,Math.floor((Wd-5-88.19-6-32)/(2.4*.7))); sub.flatMap(s2=>uWrap(s2.replace(/ · /g," ·\u00a0"),mc,4)).forEach((s2,j)=>TM(32,21+j*3.6,s2.replace(/\u00a0/g," "),{h:2.4}))}
+ HD.out.forEach(o=>TM(32,o.y,o.s,{h:o.h,b:!!o.b}));
  uSheetColumn(q,P,Wd,Hd);
- return {P,hits,slots,W:Wd,H:Hd,leaves,fit,need:[needW,needH],colX,busY,devY,ox,oy}}
+ return {P,hits,slots,W:Wd,H:Hd,leaves,fit,need:[needW,needH],colX,busY,devY,ox,oy,ks:KS,head:HI}}
 
 // ---------- folha do esquema: carimbo da VR, simbologia e notas (como nas plantas) ----------
 const UFMT=[[420,297],[594,420],[841,594],[1189,841]];
@@ -3559,7 +3556,7 @@ function uProps(){const box=$("uniprops"); if(!box)return; const q=uQ(); if(!q){
    return t+uBtns([["ubPgAll","Papel igual em todos os quadros"]])})()+uBtns([["ubCb","Editar carimbo…","Mostrar ou retirar secções (promotor, coordenador…) e reescrever os valores só nesta folha"]]);
  h+=`<div class="row" style="display:block"><label for="uf_notas">Notas (uma por parágrafo)</label><textarea id="uf_notas" data-k="notas" rows="4" style="width:100%;margin-top:4px;font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px">${uEsc(q.notas||"")}</textarea></div>`;
  { const it=uLegItems(q); h+='<h3>Simbologia</h3><div class="small" style="padding:4px 10px">Entram todos os aparelhos usados no esquema. Desmarque para retirar; o texto pode ser reescrito.</div>'+(it.length?'<div class="leglist">'+it.map(i=>`<div class="legit"><input type="checkbox" data-ulk="${uEsc(i.key)}" ${i.hidden?"":"checked"}><input type="text" data-ult="${uEsc(i.key)}" value="${uEsc(i.s)}" placeholder="${uEsc(i.def)}"></div>`).join("")+'</div>':'<div class="small" style="padding:4px 10px">(sem aparelhos)</div>')}
- box.innerHTML=h; uBind(box,q,k=>{ if(k==="ph")q.root.devs.forEach(d=>{ if(d.t==="int"||d.t==="dif")d.pol=q.ph==="3F"?"4P":"2P"}); if(k==="notas"&&!q.notas)delete q.notas});
+ box.innerHTML=h; uBind(box,q,k=>{ if(k==="ph")q.root.devs.forEach(d=>{ if(d.t==="int"||d.t==="dif"||d.t==="ats")d.pol=q.ph==="3F"?"4P":"2P"; else if(d.t==="dj")d.pol=q.ph==="3F"?"4P":"1P+N"; if(d.t==="ats"&&d.in2)(d.in2.devs||[]).forEach(x=>{ if(x.pol)x.pol=x.t==="dj"&&q.ph!=="3F"?"1P+N":q.ph==="3F"?"4P":"2P"})}); if(k==="notas"&&!q.notas)delete q.notas});
  { const cf=()=>{q.leg=q.leg||{}; q.leg.hide=q.leg.hide||{}; q.leg.txt=q.leg.txt||{}; return q.leg};
   box.querySelectorAll("[data-ulk]").forEach(c=>c.onchange=()=>{uPush(); const L=cf(); if(c.checked)delete L.hide[c.dataset.ulk]; else L.hide[c.dataset.ulk]=1; uRender(); saveLocal()});
   box.querySelectorAll("[data-ult]").forEach(t=>t.onchange=()=>{uPush(); const L=cf(), v=t.value.trim(); if(!v||v===t.placeholder)delete L.txt[t.dataset.ult]; else L.txt[t.dataset.ult]=v; uRender(); saveLocal()})}
@@ -7640,7 +7637,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="63", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="64", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7930,10 +7927,10 @@ function uWireInfo(h){const L=UNI.L; if(h.ax==="x"){const col=L.colX.find(c=>c.i
  const xs=!m.col?[]:[...new Set([...L.colX.filter(c=>c.id!==m.col.id).map(c=>c.x),...(m.col.mir!=null?[m.col.mir]:[])])], ys=[...new Set((m.key==="gb"?L.busY.filter(b=>b.id!==m.r.nid):L.devY.filter(d=>d.id!==m.r.nid)).map(v=>v.y))];
  let ax=null, pushed=false; const near=(v,A)=>{let b=null; A.forEach(a=>{ if(Math.abs(a-v)<=Math.max(1,7/UNI.v.s)&&(b==null||Math.abs(a-v)<Math.abs(b-v)))b=a}); return b};
  const mv=e=>{ if(e.pointerId!==pid)return; const px=e.clientX-cx0, py=e.clientY-cy0; if(!ax){ if(Math.hypot(px,py)<5)return; ax=m.only||(Math.abs(px)>=Math.abs(py)||!m.obj||m.y==null?"x":"y")}
-  if(!pushed){uPush(); pushed=true; UNI.frz=[L.ox,L.oy]} const p=uPt(e.clientX,e.clientY);
-  if(ax==="x"){const t=m.col.x+p[0]-p0[0], s=near(t,xs); uMoveSet(m.n,m.kx,dx0+(s!=null?s:t)-m.col.x); if(m.leaf&&!(m.n.dx>0))delete m.n.dx; UNI.gd=s!=null?{x:s}:null}
-  else if(m.wire){const w=m.wire, t=Math.max(w.E+1.2,w.ly+p[1]-p0[1])-1.2, g=w.g0; if(t<=w.E+g){uMoveSet(w.d,"gy",g); uMoveSet(w.d,"lv",w.E+g-t)} else {uMoveSet(w.d,"gy",t-w.E); delete w.d.lv}}
-  else {const t=m.y+p[1]-p0[1], s=near(t,ys); uMoveSet(m.obj,m.key,Math.max(0,g0+(s!=null?s:t)-m.y)); UNI.gd=s!=null&&g0+s-m.y>=0?{y:s}:null}
+  if(!pushed){uPush(); pushed=true; UNI.frz=[L.ox,L.oy,L.ks]} const p=uPt(e.clientX,e.clientY);
+  if(ax==="x"){const t=m.col.x+p[0]-p0[0], s=near(t,xs); uMoveSet(m.n,m.kx,dx0+((s!=null?s:t)-m.col.x)/L.ks); if(m.leaf&&!(m.n.dx>0))delete m.n.dx; UNI.gd=s!=null?{x:s}:null}
+  else if(m.wire){const w=m.wire, t=Math.max(0,(w.ly+p[1]-p0[1]-w.E)/L.ks-1.2), g=w.g0; if(t<=g){uMoveSet(w.d,"gy",g); uMoveSet(w.d,"lv",g-t)} else {uMoveSet(w.d,"gy",t); delete w.d.lv}}
+  else {const t=m.y+p[1]-p0[1], s=near(t,ys); uMoveSet(m.obj,m.key,Math.max(0,g0+((s!=null?s:t)-m.y)/L.ks)); UNI.gd=s!=null&&g0+(s-m.y)/L.ks>=0?{y:s}:null}
   uRender()};
  const up=e=>{ if(e.pointerId!==pid)return; ["pointermove","pointerup","pointercancel"].forEach(k=>window.removeEventListener(k,k==="pointermove"?mv:up,true)); UNI.gd=null; UNI.frz=null; if(pushed){last=0; if(ax==="x"){const c=UNI.L.colX.find(c=>c.id===m.col.id); if(c&&m.n[m.kx])uMoveSet(m.n,m.kx,c.dx)} uDone()} else if(!grip&&m.sel)uSel(m.sel)};
  window.addEventListener("pointermove",mv,true); window.addEventListener("pointerup",up,true); window.addEventListener("pointercancel",up,true)},true)}
@@ -8154,6 +8151,37 @@ function uManNoP(q){return uLeafPath(q).some(({leaf})=>uIsMan(leaf)&&!(uN(leaf.c
  if(e&&e.k==="node"&&uIsMan(e.n)){$("uniPT").textContent="Circuitos existentes"; const hide=k=>{const x=box.querySelector('[data-k="'+k+'"]'), w=x&&x.closest(".row"); if(w)w.style.display="none"}; ["ref","fase","L","c2on"].forEach(hide);
   const rn=box.querySelector("#ubRnA"), d=rn&&rn.closest(".btns"); if(d){d.style.display="none"; if(d.previousElementSibling&&/Renumerar/.test(d.previousElementSibling.textContent))d.previousElementSibling.style.display="none"}
   box.querySelectorAll("h3").forEach(h=>{ if(/^2 em 1/i.test(h.textContent)){h.style.display="none"; const n=h.nextElementSibling, m=n&&n.nextElementSibling; [n,m].forEach(x=>{ if(x&&/transformador/i.test(x.textContent))x.style.display="none"})}}); const dm=box.querySelector("#ubDim"); if(dm)dm.style.display="none"} return r}}
+
+/* ================= v64: texto do topo à escolha e desenho ajustado à folha ================= */
+// q.hd = {m:"auto"|"own"|"none", t: título próprio, not: sem título, hide:{chave:1}, txt: texto próprio, h: tamanho em %}
+const HD_K=[["local","Local"],["alim","Alimentação"],["pot","Potência instalada"],["nc","Número de circuitos"],["du","Queda de tensão"],["icc","Icc máx."],["ib","Ib e ks"],["esq","Esquema de terras (TT, TN…)"],["req","Potência a requisitar ou contratar"]];
+function uHeadItems(q,tot,leaves,NQ){const tri=q.ph==="3F", nm=uManNoP(q), nc=leaves.filter(l=>!uIsMan(l)).length, man=leaves.some(uIsMan), A=[], z=nm&&!(tot>0);
+ if(q.local)A.push([["local","Local: "+q.local]]);
+ if(q.ptm)A.push([["alim","Média tensão ("+(q.orig||"")+") · transformação para 400/230 V"]]);
+ else A.push([["alim",tri?"Trifásico 400/230 V":"Monofásico 230 V"],...(z?[]:[["pot","potência instalada "+uF(tot)+" kW"+(nm?" (sem os circuitos existentes)":"")]]),["nc",(nc?nc+" circuito"+(nc>1?"s":""):"")+(man?(nc?" e ":"")+"circuitos existentes a manter":"")]]);
+ if(NQ&&!q.ptm)A.push([["du","Queda de tensão até ao quadro "+uF(NQ.du)+" %"],["icc","Icc máx. no barramento "+uF(NQ.iccMax/1000,2)+" kA"],...(z?[]:[["ib","Ib "+uF(NQ.Ib,1)+" A (ks "+uF(uKs(q))+")"]]),["esq",NQ.esq],["req",uN(q.preq)>0?"potência a requisitar "+uF(uN(q.preq))+" kVA":NQ.root===q.nome&&NQ.pc!==undefined&&!q.gen&&!nm?"potência a contratar "+(NQ.pc?uF(NQ.pc)+" kVA":"BTE"):""]]);
+ return A}
+function uHeadAuto(q,A,all){const H=!all&&q.hd&&q.hd.hide||{}; return A.map(L=>L.filter(x=>x[1]&&!H[x[0]]).map(x=>x[1]).join(" · ")).filter(Boolean).map(s=>s[0].toUpperCase()+s.slice(1))}
+// linhas prontas a desenhar e altura onde o esquema pode começar
+function uHead(q,A,W){const c=q.hd||{}, f=Math.max(.5,Math.min(2,(uN(c.h)||100)/100)), h=2.4*f, t=c.not?"":(c.t||"Esquema unifilar · "+(q.nome||"Quadro")), out=[]; let y=t?15:11.5-3.6; const x1=W-5-88.19-6;
+ if(t)out.push({s:t,y:15,h:4.5,b:true}); y=t?15+2.4+3.6*(f-1):8+3.6*(f-1);
+ const L=c.m==="none"?[]:c.m==="own"?String(c.txt||"").split("\n"):uHeadAuto(q,A), mc=Math.max(20,Math.floor((x1-32)/(h*.68)));
+ L.forEach(s=>{(s.trim()?uWrap(s.replace(/ · /g," ·\u00a0"),mc,12):[""]).forEach(p=>{y+=3.6*f; if(p)out.push({s:p.replace(/\u00a0/g," "),y,h})})});
+ return {out,top:out.length?(L.length?y:15)+6:11}}
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), q=uQ(); if(!box||!q)return r; const e=uResolve(); if(e&&!(e.k==="node"&&!e.p))return r; const at=box.querySelector("#uBusF"); if(!at)return r;
+ const c=q.hd||{}, m=c.m||"auto", d=document.createElement("div"); d.id="uHdF"; const L=UNI.L, A=L&&L.head||[], has=new Set(A.flat().filter(x=>x[1]).map(x=>x[0]));
+ d.innerHTML="<h3>Texto no topo da folha</h3>"+uFields([["not","Sem título","chk"],["t","Título","text",null,"Esquema unifilar · "+(q.nome||"Quadro")],["m","Texto por baixo","sel",[["auto","Automático, à escolha"],["own","Escrito por mim"],["none","Nenhum"]]],...(m!=="none"?[["h","Tamanho do texto","sel",[["70","70 %"],["85","85 %"],["100","100 %"],["125","125 %"],["150","150 %"]]]]:[])],{...c,m,h:String(c.h||100)})
+  +(m==="auto"?HD_K.filter(k=>has.has(k[0])).map(([k,l])=>`<label class="chk" style="padding:1px 10px"><input type="checkbox" data-hk="${k}" ${c.hide&&c.hide[k]?"":"checked"}> ${l}</label>`).join(""):"")
+  +(m==="own"?`<div class="row" style="display:block"><textarea data-ho="1" rows="5" placeholder="Uma linha por parágrafo" style="width:100%;font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px">${uEsc(c.txt||"")}</textarea></div><div class="small">Texto fixo: não muda quando o quadro muda.</div>`:"")+uBtns([["ubHdAll","Igual em todos os quadros","Aplica as escolhas; o título e o texto escrito por si ficam só neste quadro"]]);
+ at.before(d); const go=f=>{uPush(); q.hd=q.hd||{}; f(q.hd); uDone()};
+ d.querySelectorAll("[data-k]").forEach(x=>x.onchange=()=>go(o=>{const k=x.dataset.k; if(k==="not"){ if(x.checked)o.not=true; else delete o.not} else if(k==="t"){const v=x.value.trim(); if(v)o.t=v; else delete o.t} else {o[k]=x.value; if(k==="m"&&x.value==="own"&&!o.txt)o.txt=uHeadAuto(q,A).join("\n")}}));
+ d.querySelectorAll("[data-hk]").forEach(x=>x.onchange=()=>go(o=>{o.hide=o.hide||{}; if(x.checked)delete o.hide[x.dataset.hk]; else o.hide[x.dataset.hk]=1}));
+ const ta=d.querySelector("[data-ho]"); if(ta){ta.onkeydown=ev=>ev.stopPropagation(); ta.onchange=()=>go(o=>o.txt=ta.value)}
+ uOn("ubHdAll",()=>{uPush(); const o=q.hd||{}; uDoc().qs.forEach(x=>{ if(x===q)return; const n={...(x.hd||{})}; n.hide={...(o.hide||{})}; if(o.h)n.h=o.h; if(o.not)n.not=true; else delete n.not; if(o.m!=="own")n.m=o.m||"auto"; x.hd=n}); uDone(); toast("Texto do topo aplicado a todos os quadros.",2500)});
+ const cx=box.querySelector('[data-pg="ctr"]'), rw=cx&&cx.closest(".row"); if(rw){const s=document.createElement("div"); s.innerHTML=`<div class="row"><label>Reduzir o esquema para caber</label><input type="checkbox" ${q.pg&&q.pg.noshr?"":"checked"}></div>`+(L&&L.ks<.995?`<div class="small">Reduzido a ${uF(L.ks*100,0)} % para caber nesta folha.</div>`:""); rw.after(s); s.querySelector("input").onchange=ev=>{uPush(); q.pg=q.pg||{}; if(ev.target.checked)delete q.pg.noshr; else q.pg.noshr=true; uDone()}}
+ return r}}
+// inversor com menos polos do que o quadro
+{const _c=uChecks; uChecks=function(q){const W=_c.apply(this,arguments); if(q.ph==="3F")uMap(q).forEach(e=>{ if(e.n!==q.root&&!e.par)return; e.n.devs.forEach((d,i)=>{ if(d.t==="ats"&&!uTri(d))W.push({msg:"Inversor de fontes "+(d.pol||"")+" à entrada de um quadro trifásico: devia ser 4P (ou 3P, se o neutro não for cortado).",sel:{k:"dev",nid:e.n.id,i}})})}); return W}}
 
 /* ================= Arranque ================= */
 </script>
