@@ -3100,6 +3100,7 @@ function uParFactor(q){const P=q.root&&q.root.par||[]; if(!P.length)return 1; co
  const G={}; ys.forEach((y,j)=>{const g=grp[S[j]]; G[g]=(G[g]||0)+y}); return Math.max(1,Math.max(...Object.values(G))/y1)}
 function uLx(d){let r=0; try{uDevPrims(d).forEach(p=>{const xs=p.k==="l"?[p.x1,p.x2]:p.k==="pl"?p.pts.map(q=>q[0]):p.k==="c"?[p.x+p.r]:p.k==="t"?[]:[p.x]; xs.forEach(x=>r=Math.max(r,x))})}catch(e){} return Math.max(3.4,r+1.4)}
 // circuito «2 em 1»: proteção numa coluna e saída do transformador na coluna ao lado (devolve o índice do transformador, ou -1)
+function uMot(d){return d.mot!=null?!!d.mot:d.ctrl!=="man"}
 function uTrIdx(n){ if(n.kids||!n.circ||!n.circ.c2on||!n.devs.length)return -1; let t=-1; n.devs.forEach((d,i)=>{ if(d.t==="tr")t=i}); return t<0?n.devs.length-1:t}
 function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.q[q.nome];
  const LM=new Map(), P=[], hits=[], slots=[]; const tri=q.ph==="3F";
@@ -3143,13 +3144,15 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  const add=o=>P.push(o);
  const L=(x1,y1,x2,y2,o)=>add({k:"l",x1,y1,x2,y2,lay:"EQ",...(o||{})});
  const T=(x,y,s,o)=>add({k:"t",x,y,s:String(s),h:2,a:"s",lay:"TX",...(o||{})});
- const SECBUS=(n,m)=>{ SR.forEach((sr,s2)=>{const xs=[...sr.ks.map(TX),...INCX.filter((v,j)=>SEC[j]===s2)];
+ const PEBAR=(x1,x2,y,lab)=>{ if(q.busPE!=="bar")return; const o={ex:!!q.root.bex}, yp=y+2.8, xe=x1-2.5; L(xe,yp,x2,yp,{...o,lay:"BR",w:.35}); if(lab)T(x2+1.5,yp+.7,"PE",{h:1.8});
+  L(xe,yp,xe,yp+1.4,o); L(xe-1.4,yp+1.4,xe+1.4,yp+1.4,o); L(xe-.9,yp+2,xe+.9,yp+2,o); L(xe-.4,yp+2.6,xe+.4,yp+2.6,o)};
+ const SECBUS=(n,m)=>{const PEX=[1e9,-1e9]; SR.forEach((sr,s2)=>{const xs=[...sr.ks.map(TX),...INCX.filter((v,j)=>SEC[j]===s2)];
    let x1=Math.min(...xs)-2.5, x2=Math.max(...xs)+2.5; if(s2>0)x1=Math.min(x1,sr.x1-CG/2+6); if(s2<NS-1)x2=Math.max(x2,sr.x2+CG/2-6);
    L(x1,m.by,x2,m.by,{lay:"BR",w:.9,ex:!!n.bex}); sr.ks.forEach(c=>add({k:"c",x:TX(c),y:m.by,r:.55,fill:true,lay:"BR"}));
    INCX.forEach((v,j)=>{ if(SEC[j]===s2&&!sr.ks.some(c=>Math.abs(TX(c)-v)<.01))add({k:"c",x:v,y:m.by,r:.55,fill:true,lay:"BR"})});
-   if(!sr.ks.length)T((sr.x1+sr.x2)/2,m.by+5,"(sem circuitos)",{a:"m",h:1.8,lay:"TX",hint:true});
+   if(!sr.ks.length)T((sr.x1+sr.x2)/2,m.by+(q.busPE==="bar"?7.5:5),"(sem circuitos)",{a:"m",h:1.8,lay:"TX",hint:true});
    T(sr.x1+1,m.by-1.4,"Barramento "+String.fromCharCode(65+s2),{h:1.6,lay:"TX"});
-   if(s2===NS-1)T(x2+1.5,m.by+.7,tri?"L1 L2 L3 N":"L N",{h:1.8});
+   if(s2===NS-1)T(x2+1.5,m.by+.7,uBusTxt(q),{h:1.8}); PEX[0]=Math.min(PEX[0],x1); PEX[1]=Math.max(PEX[1],x2); if(s2===NS-1)PEBAR(PEX[0],PEX[1],m.by,true);
    hits.push({k:"node",nid:n.id,x:x1-1,y:m.by-2.6,w:x2-x1+2,h:5.2,bus:true});
    for(let i=0;i<=sr.ks.length;i++){let x; if(!sr.ks.length)x=(sr.x1+sr.x2)/2; else if(i<sr.ks.length)x=LM.get(sr.ks[i]).x0; else {const l=LM.get(sr.ks[sr.ks.length-1]); x=l.x0+l.w}
     slots.push({k:"bus",nid:n.id,idx:sr.i0+i,sec:s2,x,y:m.by+1.2,y2:m.by+11})}
@@ -3157,7 +3160,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
     L(gx-6,y,gx-3,y,{ex}); L(gx-3,y,gx+2.6,y-3,{ex}); L(gx+3,y,gx+6,y,{ex}); L(gx+3,y,gx+3,y-1.6,{ex});
     if(ib.tipo==="dj"){L(gx+2.2,y-.8,gx+3.8,y+.8,{ex}); L(gx+2.2,y+.8,gx+3.8,y-.8,{ex})}
     const lb=[ib.tag||"Interbarras",uF(uN(ib.In),0)+" A "+(ib.pol||""),ib.est==="NF"?"NF":"NA"+(ib.enc?" · encravado":"")];
-    lb.forEach((t,j)=>T(gx,y+4.2+j*2.5,t,{a:"m",h:1.8,ex,b:j===0}));
+    lb.forEach((t,j)=>T(gx,y+4.2+(q.busPE==="bar"?2:0)+j*2.5,t,{a:"m",h:1.8,ex,b:j===0}));
     hits.push({k:"par",nid:PAR[pk].id,x:gx-7,y:y-5,w:14,h:13})}
   })};
  // segunda entrada dos inversores de fontes
@@ -3196,8 +3199,8 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
    if(!single)L(x1,m.by,x2,m.by,{ex:!!n.bex,lay:"BR",w:n===q.root?.9:.6});
    if(single){}
    else if(n.kids.length){n.kids.forEach(k=>add({k:"c",x:TX(k),y:m.by,r:.55,fill:true,lay:"BR",ex:!!n.bex})); if(!n.kids.some(k=>Math.abs(TX(k)-cx)<.01))add({k:"c",x:cx,y:m.by,r:.55,fill:true,lay:"BR",ex:!!n.bex})}
-   else T(cx,m.by+5,"(sem circuitos)",{a:"m",h:1.8,lay:"TX",hint:true});
-   if(n===q.root)T(x2+1.5,m.by+.7,q.root.devs.some(d=>/^mt/.test(d.t))&&!q.root.devs.some(d=>d.t==="trp")?"Barramento MT":tri?"L1 L2 L3 N":"L N",{h:1.8});
+   else T(cx,m.by+(q.busPE==="bar"?7.5:5),"(sem circuitos)",{a:"m",h:1.8,lay:"TX",hint:true});
+   if(n===q.root)T(x2+1.5,m.by+.7,q.root.devs.some(d=>/^mt/.test(d.t))&&!q.root.devs.some(d=>d.t==="trp")?"Barramento MT":uBusTxt(q),{h:1.8}); if(n===q.root&&!(q.root.devs.some(d=>/^mt/.test(d.t))&&!q.root.devs.some(d=>d.t==="trp")))PEBAR(x1,x2,m.by,true);
    hits.push({k:"node",nid:n.id,x:x1-1,y:m.by-2.6,w:x2-x1+2,h:5.2,bus:true});
    for(let i=0;i<=n.kids.length;i++){let x; if(!n.kids.length)x=cx; else if(i<n.kids.length)x=LM.get(n.kids[i]).x0; else {const l=LM.get(n.kids[n.kids.length-1]); x=l.x0+l.w}
     slots.push({k:"bus",nid:n.id,idx:i,x,y:m.by+1.2,y2:m.by+11})}}
@@ -4893,7 +4896,7 @@ function gerMakeUni(G,R,quiet){const d=uDoc(), D=gerData(); UNI.undo.push(JSON.s
  q.root.kids.forEach(l=>{l.circ.gm=true});
  if(old){const keep=(old.root.kids||[]).filter(l=>!(l.circ&&l.circ.gm)); old.root.devs=q.root.devs; old.root.par=q.root.par; old.root.kids=q.root.kids.concat(keep); ["ph","local","orig","ks","gen","src","notas"].forEach(k2=>old[k2]=q[k2])} else d.qs.push(q);
  D.uni=nome;
- if(G.ats){const tq=d.qs.find(x=>x.nome===G.q); if(tq){const i=tq.root.devs.findIndex(x=>x.t==="ats"); const a={...uDev("ats","3F"),In:R.Iats,pol:"4P",fontes:"Rede / "+nome,ctrl:G.com==="auto"?"auto":"man"}; if(i>=0)tq.root.devs[i]={...tq.root.devs[i],...a}; else tq.root.devs.unshift(a); const ad=i>=0?tq.root.devs[i]:tq.root.devs[0]; ad.in2={...uIn2New(ad),...(ad.in2||{}),on:true,nome:nome,orig:nome,alim:R.cab.desig}}}
+ if(G.ats){const tq=d.qs.find(x=>x.nome===G.q); if(tq){const i=tq.root.devs.findIndex(x=>x.t==="ats"); const a={...uDev("ats","3F"),In:R.Iats,pol:"4P",fontes:"Rede / "+nome,ctrl:G.com==="auto"?"auto":"man",mot:G.com==="auto"}; if(i>=0)tq.root.devs[i]={...tq.root.devs[i],...a}; else tq.root.devs.unshift(a); const ad=i>=0?tq.root.devs[i]:tq.root.devs[0]; ad.in2={...uIn2New(ad),...(ad.in2||{}),on:true,nome:nome,orig:nome,alim:R.cab.desig}}}
  saveLocal(); if(!quiet){toast("Esquema «"+nome+"» "+(old?"atualizado":"criado")+(G.ats&&d.qs.some(x=>x.nome===G.q)?", com o inversor de fontes à entrada do «"+G.q+"»":"")+".",5000); openUni(nome)} return nome}
 /* ---------- implantação paramétrica ---------- */
 const GER_CAP=[250,500,750,1000,1500,2000,2500,3000,4000,5000,6000,8000,10000,15000,20000,25000,30000,40000,50000];
@@ -6498,7 +6501,7 @@ Object.assign(UFD,{
  const o=[], ex=!!d.ex, H=uH(d); const L=(x1,y1,x2,y2,dash)=>o.push({k:"l",x1,y1,x2,y2,dash,lay:"EQ",ex}), PL=(pts,cl,fill,dash)=>o.push({k:"pl",pts,cl,fill,dash,lay:"EQ",ex}), C=(x,y,r,fill)=>o.push({k:"c",x,y,r,fill,lay:"EQ",ex}), T=(x,y,s,h,a)=>o.push({k:"t",x,y,s,h:h||2.2,a:a||"m",v:"m",lay:"EQ",ex});
  const blade=(x,y0,y1)=>L(x,y1,x-3.4,y0+.4), earth=(x,y)=>{L(x,y,x,y+1.4); L(x-1.4,y+1.4,x+1.4,y+1.4); L(x-.9,y+2,x+.9,y+2); L(x-.4,y+2.6,x+.4,y+2.6)};
  switch(t){
-  case "ats": if(!(d.in2&&d.in2.on))L(0,0,0,3); if(d.in2&&d.in2.on)[-3,3].forEach(x=>L(x,1.2,x,3)); else L(-3,3,3,3); [-3,3].forEach(x=>{L(x,3,x,5.5); blade(x,5.5,11); L(x,11,x,14)}); L(-3,14,3,14); L(0,14,0,H); L(-5.6,8.3,-1.8,8.3,true); C(-8.5,8.3,1.6); T(-8.5,8.3,"M",1.8); break;
+  case "ats": if(!(d.in2&&d.in2.on))L(0,0,0,3); if(d.in2&&d.in2.on)[-3,3].forEach(x=>L(x,1.2,x,3)); else L(-3,3,3,3); [-3,3].forEach(x=>{L(x,3,x,5.5); blade(x,5.5,11); L(x,11,x,14)}); L(-3,14,3,14); L(0,14,0,H); L(-4.8,8.3,1.2,8.3,true); if(uMot(d)){L(-6.9,8.3,-4.8,8.3,true); C(-8.5,8.3,1.6); T(-8.5,8.3,"M",1.8)} break;
   case "ib": L(-4,0,4,0); L(0,0,0,4.6); d.tipo==="dj"?(L(-1,3.6,1,5.6),L(-1,5.6,1,3.6)):L(-1.3,4.6,1.3,4.6); blade(0,4.6,12); L(0,12,0,H); L(-4,H,4,H); break;
   case "mtim": L(0,0,0,4.6); C(0,5.3,.7); blade(0,5.6,12); L(0,12,0,H); L(0,14.5,-4.5,14.5); blade(-4.5,14.5,17.5); earth(-4.5,17.5); break;
   case "mtqm": L(0,0,0,4.6); C(0,5.3,.7); blade(0,5.6,11); PL([[-1.2,11],[1.2,11],[1.2,16],[-1.2,16]],true); L(0,11,0,16); L(0,16,0,H); L(0,17.6,-4.5,17.6); earth(-4.5,17.6); break;
@@ -6515,7 +6518,7 @@ Object.assign(UFD,{
   case "bc": L(0,0,0,4); L(-2.4,4,2.4,4); L(-2.4,5.6,2.4,5.6); L(0,5.6,0,9); PL([[-2.4,9],[2.4,9],[2.4,H],[-2.4,H]],true); T(0,11.5,"BC",1.6); break;
  } return o}}
 {const _l=uDevLabels; uDevLabels=function(d){const P=[]; if(d.tag)P.push(d.tag); const A=v=>uF(uN(v),0)+" A";
- switch(d.t){case "ats":P.push("Inversor "+(d.ctrl==="man"?"manual":"ATS"),A(d.In),d.pol||"",d.fontes||""); break; case "ib":P.push("Interbarras",A(d.In),d.pol||"",d.na?"NA":""); break;
+ switch(d.t){case "ats":P.push("Inversor "+(d.ctrl!=="man"?"ATS":uMot(d)?"motorizado":"manual"),A(d.In),d.pol||"",d.fontes||""); break; case "ib":P.push("Interbarras",A(d.In),d.pol||"",d.na?"NA":""); break;
   case "mtim":P.push("Cela IM",A(d.In),(d.un||"")+" kV",d.icc?d.icc+" kA/1s":"",d.enc||""); break; case "mtqm":P.push("Cela QM",A(d.In),"Fus. "+(d.fus||"")+" A",(d.un||"")+" kV",d.enc||""); break;
   case "mtdm":P.push("Cela DM",A(d.In),(d.pdc||"")+" kA",d.rel||""); break; case "mtcm":P.push("Cela CM",d.tt||""); break;
   case "trp":P.push((d.s||"")+" kVA",(d.u||"")+" kV","ucc "+(d.ucc||"")+" %",d.lig||"",d.iso||""); break; case "ger":P.push("Gerador "+(d.s||"")+" kVA",d.u||"",d.reg||""); break;
@@ -7637,7 +7640,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="61", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="62", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -8123,6 +8126,20 @@ function uCtrTog(){const q=uQ(); if(!q)return; uPush(); q.pg=q.pg||{}; q.pg.ctr=
    d.innerHTML="<h3>Existente (azul)</h3>"+uFields([["al",a?"Entrada «"+(a.in2.nome1||"1")+"»: cabo e aparelhos":"Entrada: cabo e aparelhos","chk"],...(a?[["a2","Entrada «"+(a.in2.nome||"2")+"»: cabo e aparelhos","chk"]]:[]),["bex","Barramento geral","chk"]],st)+'<div class="small">Para marcar só um cabo ou um aparelho, clique nele no esquema.</div>'; h.before(d);
    d.querySelectorAll("[data-k]").forEach(c=>c.onchange=()=>{uPush(); const v=c.checked; if(c.dataset.k==="bex"){ if(v)R.bex=true; else delete R.bex} else if(c.dataset.k==="a2")uExCol(a.in2,v); else if(a){for(let i=0;i<a.i;i++){ if(v)R.devs[i].ex=true; else delete R.devs[i].ex; uWxSet(R,i,v)} uWxSet(R,a.i,v)} else uExCol(R,v); uDone()}); btn(x=>d.appendChild(x),v=>uExAll(R,v))}}
  return r}}
+
+/* ================= v62: PE no barramento geral ================= */
+// q.busPE: "" | "txt" (na legenda) | "bar" (barra própria, com ligação à terra) | "pen"; q.busTxt: texto próprio
+function uBusTxt(q){const tri=q.ph==="3F", b=String(q.busTxt||"").trim(); if(b)return b; const f=tri?"L1 L2 L3":"L"; return q.busPE==="pen"?f+" PEN":f+" N"+(q.busPE==="txt"?" PE":"")}
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), q=uQ(); if(!box||!q)return r; const e=uResolve(); if(e&&!(e.k==="node"&&!e.p))return r; const sm=box.querySelector("#unisum"), h=sm&&sm.previousElementSibling; if(!h)return r;
+ const d=document.createElement("div"); d.id="uBusF"; d.innerHTML="<h3>Barramento geral</h3>"+uFields([["busPE","Condutor de proteção","sel",[["","Não mostrar"],["txt","PE na legenda"],["bar","Barra de PE desenhada"],["pen","PEN (TN-C)"]]],["busTxt","Texto do barramento","text",null,uBusTxt({...q,busTxt:""})+" (automático)"]],q); const x=[...box.querySelectorAll("h3")].find(t=>/^Existente/.test(t.textContent)); (x?x.parentElement:h).before(d);
+ uBind(d,q,k=>{ if(k==="busPE")setTimeout(uProps,0)}); return r}}
+// ---------- motor como acessório do inversor de fontes ----------
+// d.mot: com motor. Sem valor (esquemas antigos): só o comando manual não tem motor. Automático implica motor.
+UFD.ats.push(["mot","Acessório: motor (M)","chk"]);
+{const _d=uDrop; uDrop=function(pl){const r=_d.apply(this,arguments); if(pl&&pl.kind==="new"&&pl.t==="ats"){const e=uResolve(), d=e&&e.k==="dev"&&e.n.devs[e.i]; if(d&&d.t==="ats"){d.mot=false; d.ctrl="man"; uDone()}} return r}}
+{const _p=uProps; uProps=function(){const e=uResolve(), d=e&&e.k==="dev"&&e.n.devs[e.i], ats=d&&d.t==="ats"; if(ats&&d.mot==null)d.mot=uMot(d); const r=_p.apply(this,arguments), box=$("uniprops"); if(!ats||!box)return r;
+ const m=box.querySelector('[data-k="mot"]'), c=box.querySelector('[data-k="ctrl"]'), upd=()=>{uRender(); saveLocal(); uProps()};
+ if(m)m.addEventListener("change",()=>{ if(!m.checked&&d.ctrl==="auto")d.ctrl="man"; upd()}); if(c)c.addEventListener("change",()=>{ if(d.ctrl==="auto")d.mot=true; upd()}); return r}}
 
 /* ================= Arranque ================= */
 </script>
