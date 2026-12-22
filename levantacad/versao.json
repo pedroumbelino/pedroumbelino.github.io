@@ -1,15 +1,12 @@
 {
- "versao": "59",
+ "versao": "60",
  "data": "2026-12-22",
  "notas": [
+  "Esquema de quadro: as duas entradas do inversor ficam simétricas e à mesma altura, e os cabos arrastam-se diretamente.",
   "Esquema de quadro: botão Dimensionar propõe calibres, cabos, polos e poder de corte, e aplica só o que marcar.",
   "Os meus blocos: guardar conjuntos de aparelhos ou circuitos e largá-los como um módulo.",
   "Icc e disparo magnético por cada fonte (rede e grupo), seletividade entre diferenciais e reservas com ocupação do quadro.",
   "Disjuntor novo com os polos, o calibre da entrada e o poder de corte certos.",
-  "Esquema de quadro: pega azul para deslocar colunas, aparelhos e barramentos, com as ligações a acompanhar e a encostar ao alinhamento dos outros. A entrada alinha sozinha com o circuito do meio.",
-  "Esquema de quadro: o inversor de fontes passa a ter uma segunda entrada própria, com aparelhos, nome, origem e cabo. Nos esquemas antigos liga-se nas propriedades do inversor.",
-  "A edição Desktop instala-se como app própria no Windows (Edge ou Chrome › Instalar), a abrir logo na Desktop.",
-  "Ficheiro › Exportar definições / Importar definições: leva o técnico, a biblioteca de símbolos e blocos, os tipos e a lista de cabos e as opções para outro computador.",
-  "Corrigido: «Procurar atualizações» não abria a janela quando havia versão nova."
+  "Esquema de quadro: pega azul para deslocar colunas, aparelhos e barramentos, com as ligações a acompanhar e a encostar ao alinhamento dos outros. A entrada alinha sozinha com o circuito do meio."
  ]
 }
