@@ -3048,7 +3048,7 @@ function uCableIz(cabo,tri){const m=String(cabo||"").match(/(\d+)\s*[GgxX×]\s*(
  const ins=/^(XV|XZ1|XG|LXV|RV|XAV)/.test(up)?"XLPE":"PVC", multi=!/^H07V/.test(up), meth=multi?"B2":"B1", nl=tri?3:2;
  const t=IZ[ins][nl][meth]; return t?{Iz:t[SECS.indexOf(s)],s,meth,ins}:null}
 function uChecks(q){const W=[], seen=new Set(), LP=uLeafPath(q), {res}=uPhases(q); const leaves=LP.map(x=>x.leaf);
- const ref=leaf=>leaf.circ.ref||("C"+(leaves.indexOf(leaf)+1));
+ const ref=leaf=>leaf.circ.ref||uCn(leaves,leaves.indexOf(leaf));
  const add=(key,msg,sel)=>{ if(seen.has(key))return; seen.add(key); W.push({msg,sel})};
  LP.forEach(({leaf,path})=>{const R=ref(leaf); const list=[]; path.forEach(n=>n.devs.forEach((d,i)=>list.push({d,n,i,root:n===q.root}))); {const it=list.map(x=>x.d.t).lastIndexOf("trp"); if(it>=0)list.splice(0,it+1);} // só a parte BT, a jusante do transformador
   if(!list.some(x=>!x.root&&uIsProt(x.d)))add("np"+leaf.id,R+": sem disjuntor nem fusível próprio.",{k:"node",nid:leaf.id});
@@ -3204,7 +3204,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
    hits.push({k:"node",nid:n.id,x:x1-1,y:m.by-2.6,w:x2-x1+2,h:5.2,bus:true});
    for(let i=0;i<=n.kids.length;i++){let x; if(!n.kids.length)x=cx; else if(i<n.kids.length)x=LM.get(n.kids[i]).x0; else {const l=LM.get(n.kids[n.kids.length-1]); x=l.x0+l.w}
     slots.push({k:"bus",nid:n.id,idx:i,x,y:m.by+1.2,y2:m.by+11})}}
-  } else L(two?m.cx2:cx,m.ye,two?m.cx2:cx,yt,{ex:uWx(n,n.devs.length),dash:!!n.circ.res});
+  } else L(two?m.cx2:cx,m.ye,two?m.cx2:cx,yt,{ex:uWx(n,n.devs.length),dash:!!n.circ.res&&!uIsMan(n)});
  });
  // entradas em paralelo (por exemplo, dois transformadores para o mesmo barramento)
  PAR.forEach((pn,k)=>{const c0=PARX[k], cx=c0, tx=cols2(pn.devs,c0).top, rmm=LM.get(q.root); let y=TOP+UGAP; L(tx,TOP-9,tx,TOP+UGAP,{ex:uWx(pn,0)}); add({k:"pl",pts:[[tx-1,TOP-10.8],[tx+1,TOP-10.8],[tx,TOP-9]],cl:true,fill:true,lay:"EQ",ex:uWx(pn,0)});
@@ -3228,7 +3228,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  cols.forEach(c=>{ if(!c.circ)return; const m0=LM.get(c), k=leaves.indexOf(c);
   const SUB=[[c.circ,m0.cx,m0.w1||m0.w,false]]; if(m0.ti!=null)SUB.push([{...(c.circ.c2||{}),ex:c.circ.ex},m0.cx2,m0.w-m0.w1,true]);
   SUB.forEach(([ci,cx,mw,sec])=>{const m={w:mw}, ex=!!ci.ex;
-  T(cx,mid("c"),ci.ref||(sec?"":"C"+(k+1)),{a:"m",v:"m",h:ft*1.1,ex,b:true,lay:"TB"});
+  T(cx,mid("c"),ci.ref||(sec?"":uCn(leaves,k)),{a:"m",v:"m",h:ft*1.1,ex,b:true,lay:"TB"});
   // texto comprido (designação, cabo): na vertical ou na horizontal, em baixo, ao centro ou em cima
   const cell=(key,txt)=>{const i=RI[key]; if(i==null)return; const top=ry[i], bot=ry[i+1], H=bot-top, h=ft, da=UST.da||"b";
    if(UST.dor==="h"){const lh=h*1.35, maxc=Math.max(4,Math.floor((m.w-2.5)/(h*.74))), nl=Math.max(2,Math.floor((H-2)/lh)), ls=uWrap(txt,maxc,nl);
@@ -3241,7 +3241,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
   if(nr&&nr.feed)tx("p",uF(uLeafP(c))); else if(ci.p!==""&&ci.p!=null)tx("p",uF(uN(ci.p)));
   if(nr&&!nr.feed&&nr.L){const bad=nr.dT>nr.lim&&uN(ci.p)>0; tx("u",uF(nr.dT),{err:bad,b:bad})}
   if(sec&&uN(ci.L)>0)tx("L",uF(uN(ci.L),1));
-  if(tri)tx("f",fases.get(c.id)||"")});
+  if(tri&&!(uIsMan(c)&&!(uN(ci.p)>0)))tx("f",fases.get(c.id)||"")});
   hits.push({k:"node",nid:c.id,x:m0.x0,y:m0.ye,w:m0.w,h:yb-m0.ye});
  });
  // enquadramento na folha: formato A3…A0 (ou maior), moldura como nas plantas, coluna da VR à direita
@@ -3270,8 +3270,8 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  const TM=(x,y,s,o)=>P.push({k:"t",x,y,s:String(s),h:2.2,a:"s",lay:"MD",...(o||{})});
  M(25,5,Wd-5,5,.5); M(Wd-5,5,Wd-5,Hd-5,.5); M(Wd-5,Hd-5,25,Hd-5,.5); M(25,Hd-5,25,5,.5);
  TM(32,15,"Esquema unifilar · "+(q.nome||"Quadro"),{h:4.5,b:true});
- const sub=[]; if(q.local)sub.push("Local: "+q.local); if(q.ptm)sub.push("Média tensão ("+(q.orig||"")+") · transformação para 400/230 V"); else sub.push((tri?"Trifásico 400/230 V":"Monofásico 230 V")+" · potência instalada "+uF(tot)+" kW"+(leaves.length?" · "+leaves.length+" circuito"+(leaves.length>1?"s":""):""));
- if(NQ&&!q.ptm)sub.push("Queda de tensão até ao quadro "+uF(NQ.du)+" % · Icc máx. no barramento "+uF(NQ.iccMax/1000,2)+" kA · Ib "+uF(NQ.Ib,1)+" A (ks "+uF(uKs(q))+") · "+NQ.esq+(uN(q.preq)>0?" · potência a requisitar "+uF(uN(q.preq))+" kVA":NQ.root===q.nome&&NQ.pc!==undefined&&!q.gen?" · potência a contratar "+(NQ.pc?uF(NQ.pc)+" kVA":"BTE"):""));
+ const sub=[]; if(q.local)sub.push("Local: "+q.local); if(q.ptm)sub.push("Média tensão ("+(q.orig||"")+") · transformação para 400/230 V"); else sub.push((tri?"Trifásico 400/230 V":"Monofásico 230 V")+" · potência instalada "+uF(tot)+" kW"+((nc,mn)=>(mn&&uManNoP(q)?" (sem os circuitos existentes)":"")+(nc?" · "+nc+" circuito"+(nc>1?"s":""):"")+(mn?(nc?" e":" ·")+" circuitos existentes a manter":""))(leaves.filter(l=>!uIsMan(l)).length,leaves.some(uIsMan)));
+ if(NQ&&!q.ptm)sub.push("Queda de tensão até ao quadro "+uF(NQ.du)+" % · Icc máx. no barramento "+uF(NQ.iccMax/1000,2)+" kA · Ib "+uF(NQ.Ib,1)+" A (ks "+uF(uKs(q))+") · "+NQ.esq+(uN(q.preq)>0?" · potência a requisitar "+uF(uN(q.preq))+" kVA":NQ.root===q.nome&&NQ.pc!==undefined&&!q.gen&&!uManNoP(q)?" · potência a contratar "+(NQ.pc?uF(NQ.pc)+" kVA":"BTE"):""));
  {const mc=Math.max(30,Math.floor((Wd-5-88.19-6-32)/(2.4*.7))); sub.flatMap(s2=>uWrap(s2.replace(/ · /g," ·\u00a0"),mc,4)).forEach((s2,j)=>TM(32,21+j*3.6,s2.replace(/\u00a0/g," "),{h:2.4}))}
  uSheetColumn(q,P,Wd,Hd);
  return {P,hits,slots,W:Wd,H:Hd,leaves,fit,need:[needW,needH],colX,busY,devY,ox,oy}}
@@ -3469,7 +3469,7 @@ function uRenameSrc(leaf,oldR,newR){const cab=cabById(leaf.circ.src); if(!cab||!
  fix(cab.c); if(cab._ci)(PROJ?PROJ.plantas:[S.doc]).forEach(p=>p.ents.forEach(e=>{ if(e.t==="cable"&&e.c&&e.c.cid===cab._ci.id)fix(e.c)}));
  if(n){LC_VER++; try{rebuildIndex(); draw()}catch(e){}} return n}
 function uRenumber(leaf,dir){const q=uQ(), L=uLayout(q), LV=L.leaves, k=LV.indexOf(leaf); if(k<0)return;
- const refOf=(l,i)=>l.circ.ref||("C"+(i+1)), me=uRefParse(refOf(leaf,k)); if(!me){toast("O circuito tem de ter um número (ex.: C4) para renumerar a partir dele.",4000); return}
+ const refOf=(l,i)=>l.circ.ref||uCn(LV,i), me=uRefParse(refOf(leaf,k)); if(!me){toast("O circuito tem de ter um número (ex.: C4) para renumerar a partir dele.",4000); return}
  const same=i=>{const r=uRefParse(refOf(LV[i],i)); return r&&r.p.toLowerCase()===me.p.toLowerCase()};
  const after=[], before=[]; LV.forEach((l,i)=>{ if(i>k&&same(i))after.push(i); if(i<k&&same(i))before.unshift(i)});
  const doA=dir>=0, doB=dir<=0; if(doB&&before.length>me.n-1){toast("Não há números suficientes antes de "+me.p+me.n+" para os "+before.length+" circuitos anteriores. Suba primeiro o número deste circuito.",6000); return}
@@ -3505,8 +3505,8 @@ function uProps(){const box=$("uniprops"); if(!box)return; const q=uQ(); if(!q){
   h+=`<div class="small">${uEsc(UMODTIP[d.t]||"")}</div>`;
   box.innerHTML=h; uBind(box,d); uOn("ubUp",()=>uShift(-1)); uOn("ubDn",()=>uShift(1)); uOn("ubDup",uDupSel); uOn("ubDel",uDelSel); return}
  if(r&&r.k==="node"&&r.p){const n=r.n;
-  if(!n.kids){const L=UNI.L, k=L.leaves.indexOf(n); const fa=uPhases(q).res.get(n.id); $("uniPT").textContent="Circuito "+(n.circ.ref||("C"+(k+1)));
-   h+=uFields([["ref","Circuito","text",null,"C"+(k+1)+" (automático)"],["des","Designação","area",null,"Enter muda de linha no esquema"],["cabo","Cabo","text","uCabos"],["p","Potência (kW)","num"]],n.circ);
+  if(!n.kids){const L=UNI.L, k=L.leaves.indexOf(n); const fa=uPhases(q).res.get(n.id); $("uniPT").textContent="Circuito "+(n.circ.ref||uCn(L.leaves,k));
+   h+=uFields([["ref","Circuito","text",null,uCn(L.leaves,k)+" (automático)"],["des","Designação","area",null,"Enter muda de linha no esquema"],["cabo","Cabo","text","uCabos"],["p","Potência (kW)","num"]],n.circ);
    h+=uBtns([["ubRnA","↞ Anteriores","Renumera os circuitos à esquerda deste, a descer a partir do número deste (só os com o mesmo prefixo, ex.: C)"],["ubRnB","Seguintes ↠","Renumera os circuitos à direita deste, a subir a partir do número deste (só os com o mesmo prefixo)"],["ubRnAB","Ambos","Renumera os anteriores e os seguintes"]]).replace('<div class="btns">','<div class="small" style="padding:2px 10px 0">Renumerar a partir deste circuito</div><div class="btns">');
    if(r.p===q.root&&uSecs(q).NS>1){const {S,NS}=uSecs(q); h+=uFields([["sec","Barramento","sel",Array.from({length:NS},(_,i)=>[String(i),"Barramento "+String.fromCharCode(65+i)+" (Entrada "+(S.indexOf(i)+1)+")"])]],{get sec(){return String(+n.circ.__s||+n.sec||0)}}).replace('data-k="sec"','data-k="sec" data-sec="1"')}
    if(q.ph==="3F")h+=uFields([["fase","Fase","sel",[["auto","Automática ("+(fa||"-")+")"],"L1","L2","L3",["3F","Trifásico"]]]],n.circ);
@@ -3522,8 +3522,8 @@ function uProps(){const box=$("uniprops"); if(!box)return; const q=uQ(); if(!q){
    else h+='<div class="small" style="padding:2px 10px 6px">Para um circuito que alimenta um transformador (ex.: proteção C8 e saída C33), numa só coluna do esquema que se desdobra em duas na tabela.</div>';
    h+=uFields([["ex","Existente (azul)","chk"]],n.circ)+'<h3>Cálculo</h3><div id="unileaf">'+uLeafHTML(n)+'</div>';
    h+=uBtns([["ubL","← Esquerda"],["ubR","Direita →"],["ubDup","Duplicar"],["ubGrp","Criar barramento por baixo","Os aparelhos até ao último diferencial ou interruptor ficam a alimentar um barramento novo, para poder pendurar mais circuitos"],["ubDel","Apagar circuito"]]);
-   const ref0=n.circ.ref||("C"+(k+1)); box.innerHTML=h; uBind(box,n.circ,kk=>{ if(kk==="c2on"){ if(n.circ.c2on&&!(n.circ.c2&&n.circ.c2.ref)){let mx=0; uLayout(q).leaves.forEach(l=>[l.circ.ref,l.circ.c2&&l.circ.c2.ref].forEach(r=>{const p=uRefParse(r); if(p&&/^c$/i.test(p.p))mx=Math.max(mx,p.n)})); n.circ.c2={...(n.circ.c2||{}),ref:"C"+(mx+1)}} setTimeout(uProps,0)}
-    if(kk==="ref"){const nr=n.circ.ref||("C"+(k+1)); if(nr!==ref0)uRenameSrc(n,ref0,nr)}});
+   const ref0=n.circ.ref||uCn(L.leaves,k); box.innerHTML=h; uBind(box,n.circ,kk=>{ if(kk==="c2on"){ if(n.circ.c2on&&!(n.circ.c2&&n.circ.c2.ref)){let mx=0; uLayout(q).leaves.forEach(l=>[l.circ.ref,l.circ.c2&&l.circ.c2.ref].forEach(r=>{const p=uRefParse(r); if(p&&/^c$/i.test(p.p))mx=Math.max(mx,p.n)})); n.circ.c2={...(n.circ.c2||{}),ref:"C"+(mx+1)}} setTimeout(uProps,0)}
+    if(kk==="ref"){const nr=n.circ.ref||uCn(L.leaves,k); if(nr!==ref0)uRenameSrc(n,ref0,nr)}});
    box.querySelectorAll("[data-k2]").forEach(el=>el.onchange=()=>{uPush(); const k2=el.dataset.k2, o=n.circ.c2=n.circ.c2||{}; o[k2]=el.dataset.ty==="num"?(el.value.trim()===""?"":uN(el.value)):el.value; uRender(); saveLocal()});
    uOn("ubRnA",()=>uRenumber(n,-1)); uOn("ubRnB",()=>uRenumber(n,1)); uOn("ubRnAB",()=>uRenumber(n,0));
    {const ts=box.querySelector("[data-to]"); if(ts)ts.addEventListener("change",()=>{const nm=ts.value; if(!nm||uDoc().qs.some(o=>o.nome===nm))return; const nq=uTemplate("vazio",nm); nq.ph=q.ph==="3F"&&n.circ.fase==="3F"?"3F":"1F"; nq.root.devs=[uDev("int",nq.ph)]; nq.orig=q.nome; uDoc().qs.push(nq); uFillQ&&uFillQ(); toast("Criado o esquema do «"+nm+"», alimentado por este circuito. Abra-o na lista de quadros para lhe pôr os circuitos (ou use «Esquema unifilar» no quadro da planta).",6000)})}
@@ -4199,7 +4199,7 @@ function netCalc(){const R={q:{},leaf:{},cab:{},cabInfo:{},W:[]}; S.net=R; const
   R.q[q.nome]=r; if(st.feedSrc!=null){R.cab[st.feedSrc]=st.duPar; R.cabInfo[st.feedSrc]={q:st.parent,ref:"alimentação de "+q.nome}}
   uWalk(q.root,n=>n.devs.forEach((d,i)=>{ if(d.t==="dj"&&uN(d.icc)>0&&uN(d.icc)*1000<r.iccMax)
    R.W.push({q:q.nome,msg:`Disjuntor ${d.curva||""}${uF(uN(d.In),1)} A com poder de corte de ${uF(uN(d.icc),1)} kA, abaixo do Icc máx. no quadro (${uF(r.iccMax/1000,1)} kA).`,sel:{k:"dev",nid:n.id,i}})}));
-  uLeafPath(q).forEach(({leaf,path},k)=>{const ref=leaf.circ.ref||("C"+(k+1)), cab=cabById(leaf.circ.src);
+  uLeafPath(q).forEach(({leaf,path},k,LV9)=>{const ref=leaf.circ.ref||uCn(LV9,k), cab=cabById(leaf.circ.src);
    const L=cab?cabLen(cab):uN(leaf.circ.L), cabo=cab?cabCalc(cab).desig:leaf.circ.cabo, cs=cabSec(cabo);
    if(cab){R.cab[cab.id]=r.du; R.cabInfo[cab.id]={q:q.nome,ref}}
    const res={L,ref,du:0,dT:r.du,lim:uUso(leaf)==="ilum"?3:5}; R.leaf[leaf.id]=res;
@@ -4424,11 +4424,11 @@ function peModel(){const N=netCalc(), D=PROJ.uni||{qs:[]}, qs=D.qs||[], byN=new 
    met:iz?iz.meth:"",modo:INST[inst]?inst:"",iz:iz?peF(iz.Iz,0):"",iz145:iz?peF(iz.Iz*1.45,2):"",cab:cabo,l:peF(L,0),du:peF(root?du:r.feedDu),dut:peF(root?du:r.du),
    iccmax:peF((r.iccMax||0)/1000,1),pdc:prot&&prot.t==="dj"?peF(uN(prot.icc),2):"",iccmin:r.iccMin?peF(r.iccMin/1000,1):"",reg:"-",_q:q.nome});
   // circuitos
-  const rows=[]; uLeafPath(q).forEach(({leaf,path},k)=>{const lr=N.leaf[leaf.id]||{}; if(lr.feed)return; const list=[]; path.forEach(n=>n.devs.forEach(d=>list.push({d}))); const pr=peProt(list);
+  const rows=[]; uLeafPath(q).forEach(({leaf,path},k,LV9)=>{const lr=N.leaf[leaf.id]||{}; if(lr.feed||uIsMan(leaf))return; const list=[]; path.forEach(n=>n.devs.forEach(d=>list.push({d}))); const pr=peProt(list);
    const cab=cabById(leaf.circ.src); let cabo2=leaf.circ.cabo||"", iz2=null, inst2="B"; if(cab){const cr=cabCalc(cab); cabo2=cr.desig; iz2={Iz:cr.Izc,meth:cr.meth}; inst2=cr.c.inst} else iz2=peIzOf(cabo2,"B");
    const P=uN(leaf.circ.p), l3=tri&&uIs3F(leaf), Ib=P>0?(l3?P*1000/(Math.sqrt(3)*400*NET_COS):P*1000/(NET_U0*NET_COS)):0, uso=uUso(leaf), cs=cabSec(cabo2);
    if(uso==="ilum")out.maxDuI=Math.max(out.maxDuI,lr.dT||0); else out.maxDuO=Math.max(out.maxDuO,lr.dT||0);
-   rows.push({ref:leaf.circ.ref||("C"+(k+1)),des:String(leaf.circ.des||"").replace(/\s*\r?\n\s*/g," "),P,L:lr.L||uN(leaf.circ.L),prot:pr?(pr.t==="fus"?"Fusível":"Disjuntor"):"",curva:pr&&pr.t==="dj"?pr.curva:"",In:pr?uN(pr.In):null,I2:peI2(pr),
+   rows.push({ref:leaf.circ.ref||uCn(LV9,k),des:String(leaf.circ.des||"").replace(/\s*\r?\n\s*/g," "),P,L:lr.L||uN(leaf.circ.L),prot:pr?(pr.t==="fus"?"Fusível":"Disjuntor"):"",curva:pr&&pr.t==="dj"?pr.curva:"",In:pr?uN(pr.In):null,I2:peI2(pr),
     sis:l3?"Trifásico":"Monofásico",s:cs?cs.s:null,cabo:cabo2,Ib,Iz:iz2?iz2.Iz:null,meth:iz2?iz2.meth:"",du:lr.du,dT:lr.dT,iccMin:lr.iccMin,pdc:pr&&pr.t==="dj"?uN(pr.icc):null,uso,lim:lr.lim});
    if(leaf.circ.c2on&&leaf.circ.c2){const c2=leaf.circ.c2, cs2=cabSec(c2.cabo||""); rows.push({ref:c2.ref||"",des:String(c2.des||"").replace(/\s*\r?\n\s*/g," "),P:uN(c2.p),L:uN(c2.L),prot:"",curva:"",In:null,I2:null,sis:"Monofásico",s:cs2?cs2.s:null,cabo:c2.cabo||"",Ib:0,Iz:null,meth:"",du:null,dT:null,iccMin:null,pdc:null,uso:"out",lim:null})}});
   out.circ[q.nome]=rows});
@@ -4875,7 +4875,7 @@ function gerOpen(){ if(!PROJ){toast("Abra ou crie um projeto primeiro.");return}
   const LV=uLeafPath(q).map(x=>x.leaf); if(!LV.length){toast("O esquema do «"+G.q+"» ainda não tem circuitos.");return}
   if(G.cargas.length&&!confirm("Substituir as cargas da lista pelos "+LV.length+" circuitos do «"+G.q+"»?"))return;
   G.cargas=LV.map((l,i)=>{const des=String(l.circ.des||"").replace(/\s*\n\s*/g," "), s=des.toLowerCase(); const t=/ilumin/.test(s)?"ilum":/ups/.test(s)?"ups":/elevad/.test(s)?"elev":/bomba|motor|ventil|uta|chiller|compress/.test(s)?"yd":/aquec|termo|forno|aqs|resist/.test(s)?"res":/inform|rack|servid|bastidor/.test(s)?"it":"misto";
-   return {d:(l.circ.ref||("C"+(i+1)))+" "+des,p:uLeafP(l)||gerN(l.circ.p),t,n:1,ks:1}}); tab(); res(); toast("Cargas importadas. Ajuste o tipo dos motores e a simultaneidade.",4000)};
+   return {d:((l.circ.ref||uCn(LV,i))+" "+des).trim(),p:uLeafP(l)||gerN(l.circ.p),t,n:1,ks:1}}); tab(); res(); toast("Cargas importadas. Ajuste o tipo dos motores e a simultaneidade.",4000)};
  $("gerUni").onclick=()=>{gerMakeUni(G,D.R); el.remove()}; $("gerPl").onclick=()=>{ if(gerMakePlanta(G,D.R)!==false)el.remove()};
  $("gerAll").onclick=()=>{const up=gerHasUni()||PROJ.plantas.some(p=>p.gerMod); const n=gerMakeUni(G,D.R,true); if(gerMakePlanta(G,D.R,true)===false)return; el.remove(); toast((up?"Atualizados":"Criados")+" o esquema «"+n+"» e a planta «Grupo gerador». "+(G.md!==false?"O capítulo entra na memória descritiva nas Peças escritas. ":"")+"Clicar numa peça do grupo escolhe o grupo todo; se o mover ou rodar, a perspetiva acompanha.",8000)};
  $("gerCopy").onclick=()=>{const t=gerRows(G,D.R).map(r=>r[0]+": "+r[1]+(r[2]?" ("+r[2]+")":"")).join("\n"); try{navigator.clipboard.writeText(t); toast("Dimensionamento copiado.")}catch(e){toast("Não foi possível copiar.")}};
@@ -5916,7 +5916,7 @@ function vfRun(){const out=[], A=(g,sev,msg,go)=>out.push({g,sev,msg,go}); if(!P
  const onPlan=new Set(); pls.forEach(pl=>(pl.circs||[]).forEach(ci=>{const q=circQ(ci,pl); onPlan.add((q?quadroName(q):"")+"|"+circName(ci))}));
  const anyPlanCirc=pls.some(pl=>(pl.circs||[]).length);
  qs.forEach(q=>{let W=[]; try{W=uChecks(q)}catch(e){} W.forEach(w=>A("Esquema "+q.nome,/sem |abaixo|acima|não fica/.test(w.msg)&&!/indique/.test(w.msg)?"a":"m",w.msg,{q:q.nome,sel:w.sel}));
-  uLeafPath(q).forEach(({leaf,path})=>{const c=leaf.circ||{}, R=c.ref||"circuito", des=String(c.des||"");
+  uLeafPath(q).forEach(({leaf,path})=>{if(uIsMan(leaf))return; const c=leaf.circ||{}, R=c.ref||"circuito", des=String(c.des||"");
    if(/tomada/i.test(des)&&!/trif|industrial|cee|3p\+n/i.test(des)){const difs=[]; path.forEach(n=>n.devs.forEach(d=>{ if(d.t==="dif"||(d.t==="dj"&&d.dif))difs.push(uN(d.idn))}));
     if(!difs.length||Math.min(...difs)>30)A("Esquema "+q.nome,"a",R+": circuito de tomadas sem diferencial de alta sensibilidade (30 mA).",{q:q.nome,sel:{k:"node",nid:leaf.id}})}
    if(anyPlanCirc&&c.ref&&!c.to&&!c.gm&&!onPlan.has(q.nome+"|"+c.ref))A("Esquema "+q.nome,"i",R+": não há circuito com este nome nas plantas.",{q:q.nome,sel:{k:"node",nid:leaf.id}})})});
@@ -6723,7 +6723,7 @@ function uCabDialog(){const m=$("modal"), b=$("mbox"); const L=uCabUser();
 function uNumKind(des){const s=String(des||"").toLowerCase();
  if(/ilumin|\bluz|lumin|candeeir|aplique|projetor|projector|led\b|balizag/.test(s))return "I";
  if(/tomad|\btug\b|\btue\b|t\.\s?uso/.test(s))return "T"; return null}
-function uNumDialog(){const q=uQ(); if(!q)return; const LV=uLayout(q).leaves; if(!LV.length){toast("Este quadro ainda não tem circuitos.",3000); return}
+function uNumDialog(){const q=uQ(); if(!q)return; const LV=uLayout(q).leaves.filter(l=>!uIsMan(l)); if(!LV.length){toast("Este quadro ainda não tem circuitos.",3000); return}
  const refOf=(l,i)=>l.circ.ref||("C"+(i+1)), lab=(l,i)=>uEsc((refOf(l,i)+(l.circ.des?" · "+String(l.circ.des).split("\n")[0]:"")).slice(0,44));
  const opts=LV.map((l,i)=>[String(i),lab(l,i)]); let a0="0";
  const s=UNI.sel&&uResolve&&uResolve(); if(s&&s.k==="node"&&s.n&&!s.n.kids){const k=LV.indexOf(s.n); if(k>=0)a0=String(k)}
@@ -7640,7 +7640,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="62", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="63", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -8047,7 +8047,7 @@ function uBlkDialog(e){const n=e.n, node=!e.par&&!e.alt&&!!e.p, cur=e.k==="dev"?
 // ---------- reservas e ocupação ----------
 function uAddRes(nid,k){const q=uQ(), e=uMap(q).get(nid); if(!e||!e.n.kids)return; uPush(); const n=uLeaf(k==="eq"?[uDev("dj",q.ph)]:[],{des:"Reserva",res:k}); if(e.n.kids.length&&e.n.kids[e.n.kids.length-1].sec!=null)n.sec=e.n.kids[e.n.kids.length-1].sec; e.n.kids.push(n); uFixPdc(q,n.devs); UNI.sel={k:"node",nid:n.id}; uDone()}
 function uModN(d){const p=UPOLN[d.pol]||0, I=uN(d.In); if(I>125)return null; switch(d.t){case "dj":return p+(d.dif?(p>2?3:2):0); case "dif":return p>2?4:2; case "int":return p; case "fus":return p; case "ct":return p>2?3:(I>25?2:1); case "rel":return 2; case "tr":return 4; case "dst":return 4; case "sin":return 1; case "kwh":return 4; case "ana":return 4; default:return 0}}
-function uOcup(q){let m=0, big=0; uMap(q).forEach(e=>(e.n.devs||[]).forEach(d=>{const v=uModN(d); if(v==null)big++; else m+=v})); const L=uLeafPath(q).map(x=>x.leaf); const eq=L.filter(l=>l.circ.res==="eq").length, esp=L.filter(l=>l.circ.res==="esp").length; return {m,big,eq,esp,n:L.length}}
+function uOcup(q){let m=0, big=0; uMap(q).forEach(e=>(e.n.devs||[]).forEach(d=>{const v=uModN(d); if(v==null)big++; else m+=v})); const L=uLeafPath(q).map(x=>x.leaf).filter(l=>!uIsMan(l)); const eq=L.filter(l=>l.circ.res==="eq").length, esp=L.filter(l=>l.circ.res==="esp").length; return {m,big,eq,esp,n:L.length}}
 const Q_MOD=[12,18,24,36,48,54,72,96,120,144,168,192,216,240,288];
 function uOcHTML(q){const o=uOcup(q), T=uN(q.mod), ln=(k,v)=>`<tr><td>${k}</td><td class="n">${v}</td></tr>`; const s=Q_MOD.find(v=>v*.8>=o.m);
  return '<table class="q">'+ln("Saídas de reserva",o.n?`${o.eq+o.esp} de ${o.n} (${uF((o.eq+o.esp)/o.n*100,0)} %)`:"-")+(o.eq||o.esp?ln("Equipadas / só espaço",o.eq+" / "+o.esp):"")+ln("Módulos ocupados (estimativa)",o.m)+(T>0?ln("Espaço livre",`<b style="color:${(T-o.m)/T<.2?"var(--danger)":"var(--ok)"}">${uF((T-o.m)/T*100,0)} %</b> (${T-o.m} de ${T})`):s?ln("Quadro para 20 % livre",s+" módulos"):"")+'</table>'+(o.big?`<div class="small">${o.big} aparelho(s) acima de 125 A não contados: não são modulares.</div>`:"")}
@@ -8057,7 +8057,7 @@ function uCabMk(cabo,s,tri){const c=String(cabo||""), cs=cabSec(c), pre=((c.matc
  const u=ctuList().find(x=>c.toUpperCase().startsWith(x.nome.toUpperCase())); if(u)nm=u.nome; const n=tri?(cs&&cs.n===4?4:5):3; if(/^H07V/i.test(nm))return nm+" "+n+"x"+f(s); return s<=35||!tri?nm+" "+n+"G"+f(s):nm+" "+(n-1)+"x"+f(s)+"+"+f(cabSR(s))+"G"}
 function uDimPlan(q,only){const N=netCalc(), r=N.q[q.nome]; if(!r)return {rows:[],notes:[]}; const {res}=uPhases(q), LP=uLeafPath(q), rows=[], notes=[], nI=new Map(), In=d=>nI.has(d)?nI.get(d):uN(d.In), A=v=>uF(v,1)+" A";
  const add=(ref,it,de,pa,why,fn,on)=>rows.push({ref,it,de,pa,why,fn,on:on!==false}), icc=uIccQ(q), pdc=uPdcFor(icc); if(icc&&!pdc)notes.push("Icc máx. de "+uF(icc/1000,1)+" kA: acima dos poderes de corte da lista (50 kA). Escolha a aparelhagem à mão.");
- const refs=new Map(LP.map(({leaf},k)=>[leaf,leaf.circ.ref||("C"+(k+1))]));
+ const refs=new Map(LP.map(({leaf},k)=>[leaf,leaf.circ.ref||uCn(LP,k)]));
  LP.forEach(({leaf,path})=>{const c=leaf.circ, R=refs.get(leaf); if((only&&leaf!==only)||c.res||path.some(n=>n.devs.some(d=>/^mt|^trp/.test(d.t))))return; const tri=res.get(leaf.id)==="3F", P=uLeafP(leaf), Ib=tri?P*1000/(Math.sqrt(3)*400*NET_COS):P*1000/(NET_U0*NET_COS), l=N.leaf[leaf.id]||{}, cab=cabById(c.src);
   let nS=null, own=[...leaf.devs].reverse().find(d=>d.t==="dj"||d.t==="fus"), I; if(!P)notes.push(R+": sem potência, por isso o calibre não foi verificado pela carga.");
   if(!own){I=DJ_STD.find(v=>v>=Math.max(Ib,/ilumina/i.test(c.des||"")?10:16))||16; const p=tri?"3P+N":"1P+N"; add(R,"Disjuntor","não tem","C"+I+" A "+p,P?"Ib "+A(Ib):"valor de base",()=>{const k=leaf.devs.map(d=>d.t).lastIndexOf("dif"); leaf.devs.splice(k+1,0,{...uDev("dj",q.ph),In:I,pol:p,icc:pdc||"50"})})}
@@ -8097,7 +8097,7 @@ function uDimDialog(only){const q=uQ(); if(!q)return; const P=uDimPlan(q,only), 
  if(nid!=null&&bts){mk([...(nid===q.root.id?[["ubDim","Dimensionar…","Propõe calibres, cabos, polos e poder de corte; aplica só o que marcar"]]:[["ubBlk","Guardar como bloco…"]]),["ubRsE","+ Reserva equipada"],["ubRsV","+ Espaço de reserva"]],bts); uOn("ubDim",()=>uDimDialog()); uOn("ubRsE",()=>uAddRes(nid,"eq")); uOn("ubRsV",()=>uAddRes(nid,"esp")); uOn("ubBlk",()=>uBlkDialog(e))}
  else if(e&&e.k==="dev"&&bts){mk([["ubBlk","Guardar como bloco…"]],bts); uOn("ubBlk",()=>uBlkDialog(e))}
  else if(e&&e.k==="node"&&e.p&&!e.n.kids){const L=e.n, lb=box.querySelector(".btns:has(#ubDel)"); if(lb){mk([["ubDim","Dimensionar…"],["ubBlk","Guardar como bloco…"]],lb); uOn("ubDim",()=>uDimDialog(L)); uOn("ubBlk",()=>uBlkDialog(e))}
-  const s=document.createElement("div"); s.innerHTML=uFields([["res","Reserva","sel",[["","Não"],["eq","Equipada (com disjuntor)"],["esp","Só espaço"]]]],{res:L.circ.res||""}); s.id="uResF"; box.prepend(s); s.querySelector("[data-k]").onchange=ev=>{const v=ev.target.value; uPush(); if(v)L.circ.res=v; else delete L.circ.res; if(v&&!L.circ.des)L.circ.des="Reserva"; if(!v&&L.circ.des==="Reserva")L.circ.des=""; if(v==="esp")L.devs=[]; else if(!L.devs.length){const d=uDev("dj",q.ph); L.devs=[d]; uFixPdc(q,[d])} uDone()}}
+  const s=document.createElement("div"); s.innerHTML=uFields([["res","Tipo","sel",[["","Circuito normal"],["eq","Reserva equipada"],["esp","Reserva, só espaço"],["man","Existente, sem referência"]]]],{res:L.circ.res||""}); s.id="uResF"; box.prepend(s); s.querySelector("[data-k]").onchange=ev=>{const v=ev.target.value; uPush(); if(v)L.circ.res=v; else delete L.circ.res; if(v&&(!L.circ.des||L.circ.des==="Reserva"||L.circ.des===MAN_T))L.circ.des=v==="man"?MAN_T:"Reserva"; if(!v&&(L.circ.des==="Reserva"||L.circ.des===MAN_T))L.circ.des=""; if(v==="man"){L.circ.ref=""; uExAll(L,true); uDone(); return} if(v==="esp")L.devs=[]; else if(!L.devs.length){const d=uDev("dj",q.ph); L.devs=[d]; uFixPdc(q,[d])} uDone()}}
  if(!e||(e.k==="node"&&!e.p)){const sm=box.querySelector("#unisum"); if(sm){const d=document.createElement("div"); d.innerHTML='<h3>Ocupação e reserva</h3>'+uFields([["mod","Módulos do quadro (total)","num",null,"ex.: 72"]],q)+'<div id="uniOc">'+uOcHTML(q)+'</div>'; sm.after(d); uBind(d,q,()=>{ if(q.mod==="")delete q.mod})}}
  const i2=box.querySelector("#uIn2"); if(i2&&e&&e.k==="dev"){const a=e.n.devs[e.i].in2; if(a&&a.on){const s=document.createElement("div"); s.innerHTML=uFields([["L","Comprimento do cabo 2 (m)","num"],["icc","Icc da fonte 2 (kA)","num",null,"vazio = calculado"]],a); i2.querySelector(".small").before(s); uBind(s,a)}}
  return r}}
@@ -8140,6 +8140,20 @@ UFD.ats.push(["mot","Acessório: motor (M)","chk"]);
 {const _p=uProps; uProps=function(){const e=uResolve(), d=e&&e.k==="dev"&&e.n.devs[e.i], ats=d&&d.t==="ats"; if(ats&&d.mot==null)d.mot=uMot(d); const r=_p.apply(this,arguments), box=$("uniprops"); if(!ats||!box)return r;
  const m=box.querySelector('[data-k="mot"]'), c=box.querySelector('[data-k="ctrl"]'), upd=()=>{uRender(); saveLocal(); uProps()};
  if(m)m.addEventListener("change",()=>{ if(!m.checked&&d.ctrl==="auto")d.ctrl="man"; upd()}); if(c)c.addEventListener("change",()=>{ if(d.ctrl==="auto")d.mot=true; upd()}); return r}}
+
+/* ================= v63: circuitos existentes a manter, sem referência ================= */
+// circ.res="man": coluna a azul sem número, cabo nem avisos; não gasta número aos outros (uCn). Potência opcional, só para a carga do quadro.
+const MAN_T="Circuitos existentes (a manter)", uIsMan=l=>!!(l&&l.circ&&l.circ.res==="man");
+function uCn(LV,k){const g=x=>x&&x.leaf||x; if(k<0||uIsMan(g(LV[k])))return ""; let n=0; for(let i=0;i<=k;i++)if(!uIsMan(g(LV[i])))n++; return "C"+n}
+function uManNoP(q){return uLeafPath(q).some(({leaf})=>uIsMan(leaf)&&!(uN(leaf.circ.p)>0))}
+{const _a=uAddRes; uAddRes=function(nid,k){ if(k!=="man")return _a.apply(this,arguments); const q=uQ(), e=uMap(q).get(nid); if(!e||!e.n.kids)return; uPush(); const n=uLeaf([],{des:MAN_T,res:"man",ex:true}), l=e.n.kids[e.n.kids.length-1]; if(l&&l.sec!=null)n.sec=l.sec; e.n.kids.push(n); UNI.sel={k:"node",nid:n.id}; uDone()}}
+{const _h=uLeafHTML; uLeafHTML=function(leaf){return uIsMan(leaf)?'<div class="small">Circuitos existentes a manter: sem referência, sem cálculo e sem avisos. Se indicar a potência, ela conta para a carga do quadro.</div>':_h.apply(this,arguments)}}
+{const _p=uDimPlan; uDimPlan=function(q,only){const r=_p.apply(this,arguments); if(!only&&uManNoP(q))r.notes.unshift("Os circuitos existentes a manter não têm potência indicada: o Ib do quadro e o aparelho geral foram vistos só com os outros circuitos."); return r}}
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), e=uResolve(); if(!box||!e&&!uQ())return r; const q=uQ(), nid=e&&e.k==="node"&&e.n.kids?e.n.id:!e?q.root.id:null;
+ if(nid!=null){const b=$("ubRsV"); if(b&&!$("ubRsM")){const m=document.createElement("button"); m.id="ubRsM"; m.textContent="+ Circuitos existentes"; m.title="Coluna a azul para os circuitos que se mantêm, sem número nem cálculo"; m.className=b.className; m.onclick=()=>uAddRes(nid,"man"); b.after(m)}}
+ if(e&&e.k==="node"&&uIsMan(e.n)){$("uniPT").textContent="Circuitos existentes"; const hide=k=>{const x=box.querySelector('[data-k="'+k+'"]'), w=x&&x.closest(".row"); if(w)w.style.display="none"}; ["ref","fase","L","c2on"].forEach(hide);
+  const rn=box.querySelector("#ubRnA"), d=rn&&rn.closest(".btns"); if(d){d.style.display="none"; if(d.previousElementSibling&&/Renumerar/.test(d.previousElementSibling.textContent))d.previousElementSibling.style.display="none"}
+  box.querySelectorAll("h3").forEach(h=>{ if(/^2 em 1/i.test(h.textContent)){h.style.display="none"; const n=h.nextElementSibling, m=n&&n.nextElementSibling; [n,m].forEach(x=>{ if(x&&/transformador/i.test(x.textContent))x.style.display="none"})}}); const dm=box.querySelector("#ubDim"); if(dm)dm.style.display="none"} return r}}
 
 /* ================= Arranque ================= */
 </script>

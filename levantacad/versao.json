@@ -1,13 +1,12 @@
 {
- "versao": "62",
+ "versao": "63",
  "data": "2026-12-22",
  "notas": [
+  "Esquema de quadro: «+ Circuitos existentes» põe uma coluna a azul para os circuitos que se mantêm, sem referência, cálculo nem avisos.",
   "Esquema de quadro: PE no barramento geral, só na legenda ou como barra desenhada com ligação à terra; também PEN ou texto próprio.",
   "O motor do inversor de fontes passa a ser um acessório que se liga e desliga.",
   "Esquema de quadro: clique num cabo para o marcar como existente (azul); entradas, barramentos, circuitos ou o quadro todo marcam-se de uma vez.",
   "Botão «Centrar na folha» na barra do esquema.",
-  "Esquema de quadro: as duas entradas do inversor ficam simétricas e à mesma altura, e os cabos arrastam-se diretamente.",
-  "Esquema de quadro: botão Dimensionar propõe calibres, cabos, polos e poder de corte, e aplica só o que marcar.",
-  "Os meus blocos: guardar conjuntos de aparelhos ou circuitos e largá-los como um módulo."
+  "Esquema de quadro: as duas entradas do inversor ficam simétricas e à mesma altura, e os cabos arrastam-se diretamente."
  ]
 }
