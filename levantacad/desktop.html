@@ -3103,13 +3103,19 @@ function uLx(d){let r=0; try{uDevPrims(d).forEach(p=>{const xs=p.k==="l"?[p.x1,p
 function uTrIdx(n){ if(n.kids||!n.circ||!n.circ.c2on||!n.devs.length)return -1; let t=-1; n.devs.forEach((d,i)=>{ if(d.t==="tr")t=i}); return t<0?n.devs.length-1:t}
 function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.q[q.nome];
  const LM=new Map(), P=[], hits=[], slots=[]; const tri=q.ph==="3F";
- const need=devs=>{let l=5,r=6; devs.forEach(d=>{uDevPrims(d).forEach(p=>{const xs=p.k==="l"?[p.x1,p.x2]:p.k==="pl"?p.pts.map(q=>q[0]):p.k==="c"?[p.x-p.r,p.x+p.r]:[p.x]; xs.forEach(x=>{l=Math.max(l,-x+2); r=Math.max(r,x+2)})});
+ const al=[]; if(q.alim)al.push("Alimentação: "+q.alim); if(q.orig)al.push("Origem: "+q.orig); if(q.preq!==""&&q.preq!=null&&uN(q.preq)>0)al.push("Potência a requisitar: "+uF(uN(q.preq))+" kVA"); let alB=false;
+ {const a0=uAlts(q.root.devs)[0]; if((q.root.par||[]).length){al.unshift("Entrada 1"); alB=true} else if(a0&&a0.in2.nome1){al.unshift(a0.in2.nome1); alB=true}}
+ const hw=ls=>Math.max(0,...ls.map(t=>4+String(t).length*2*.6));
+ // colunas das segundas entradas dos inversores: off = distância ao eixo da coluna principal
+ const need=devs=>{const b=need0(devs), A=uAlts(devs); if(!A.length)return b; let r=Math.max(b.r,devs===q.root.devs?hw(al):0); const off=[]; A.forEach(o=>{const a=need0(o.in2.devs); off.push(r+a.l); r+=a.l+Math.max(a.r,hw(uAltHead(o.in2).map(h=>h[0])))}); return {l:b.l,r,off}};
+ const altH=a=>a.devs.reduce((t,d)=>t+uH(d),0), HB=n=>n===q.root||PAR.includes(n)?0:12;
+ const chainY=(devs,y0,hb,ti)=>{let y=y0+UGAP; const dy=[]; devs.forEach((d,i)=>{ if(d.t==="ats"&&d.in2&&d.in2.on)y=Math.max(y,y0+UGAP+hb+altH(d.in2)); dy.push(y); y+=uH(d); if(i===ti)y+=4}); return {dy,ye:y}};
+ const need0=devs=>{let l=5,r=6; devs.forEach(d=>{uDevPrims(d).forEach(p=>{const xs=p.k==="l"?[p.x1,p.x2]:p.k==="pl"?p.pts.map(q=>q[0]):p.k==="c"?[p.x-p.r,p.x+p.r]:[p.x]; xs.forEach(x=>{l=Math.max(l,-x+2); r=Math.max(r,x+2)})});
    {const lx=uLx(d); uDevLabels(d).forEach(t=>r=Math.max(r,lx+String(t).length*UST.fd*.58+2))}}); return {l,r}};
  const W=n=>{let w=UCW, nd=null; if(n.kids&&n.kids.length){w=0; n.kids.forEach(k=>w+=W(k)); w=Math.max(UCW,w)} else {const ti=uTrIdx(n); if(ti>=0){const a=need(n.devs.slice(0,ti+1)), b=need(n.devs.slice(ti+1)), w1=Math.max(UCW,a.l+a.r), w2=Math.max(UCW,b.l+b.r); LM.set(n,{w:w1+w2,nd:a,nd2:b,w1,ti}); return w1+w2}
-  nd=need(n.devs); w=Math.max(UCW,nd.l+nd.r)} LM.set(n,{w,nd}); return w};
- W(q.root);
+  nd=need(n.devs); w=Math.max(UCW,nd.l+nd.r)} if(n.kids&&n!==q.root&&uAlts(n.devs).length){LM.set(n,{w,nd}); X(n,0); w=Math.max(w,LM.get(n).cx+need(n.devs).r)} LM.set(n,{w,nd}); return w};
  const X=(n,x0)=>{const m=LM.get(n); m.x0=x0; if(n.kids&&n.kids.length){let x=x0; n.kids.forEach(k=>{X(k,x); x+=LM.get(k).w}); m.cx=(LM.get(n.kids[0]).cx+LM.get(n.kids[n.kids.length-1]).cx)/2} else {const w1=m.w1||m.w; m.cx=m.nd?x0+m.nd.l+(w1-m.nd.l-m.nd.r)/2:x0+UCW/2; if(m.w1)m.cx2=x0+m.w1+m.nd2.l+(m.w-m.w1-m.nd2.l-m.nd2.r)/2}};
- X(q.root,0);
+ W(q.root); X(q.root,0);
  const TOP=14;
  const PAR=(q.root.par||[]);
  const {S:SEC,NS}=uSecs(q), SECT=NS>1&&!!q.root.kids, CG=30, SR=[], INCX=[];
@@ -3119,7 +3125,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
    let kx=x+(w-kw)/2; ks.forEach(c=>{X(c,kx); kx+=LM.get(c).w}); let ix=x+(w-iw)/2; inc.forEach((j,t)=>{ix+=nn[t].l; INCX[j]=ix; ix+=nn[t].r});
    SR.push({x1:x,x2:x+w,ks,i0:gi}); gi+=ks.length; x+=w; if(s2<NS-1)x+=CG}
   const rmS=LM.get(q.root); rmS.x0=0; rmS.w=x; rmS.cx=INCX[0]}
- const Y=(n,y0)=>{const m=LM.get(n); m.y0=y0; let y=y0+UGAP; m.dy=[]; n.devs.forEach((d,i)=>{m.dy.push(y); y+=uH(d); if(i===m.ti)y+=4}); m.ye=y; let yb=y; if(n===q.root)PAR.forEach(pn=>{let yy=y0+UGAP; pn.devs.forEach(d=>yy+=uH(d)); yb=Math.max(yb,yy)}); if(n.kids){m.by=yb+UGAP; n.kids.forEach(k=>Y(k,m.by))}};
+ const Y=(n,y0)=>{const m=LM.get(n); m.y0=y0; const cy=chainY(n.devs,y0,HB(n),m.ti); m.dy=cy.dy; m.ye=cy.ye; let yb=m.ye; if(n===q.root)PAR.forEach(pn=>{yb=Math.max(yb,chainY(pn.devs,y0,0).ye)}); if(n.kids){m.by=yb+UGAP; n.kids.forEach(k=>Y(k,m.by))}};
  Y(q.root,TOP);
  const rm0=LM.get(q.root), PARX=[]; { const nr=need(q.root.devs); let x=rm0.cx+nr.r; PAR.forEach((pn,k)=>{const nd=need(pn.devs); x+=nd.l; PARX.push(SECT?INCX[k+1]:x); x+=nd.r}) }
  const leaves=[], cols=[]; let yt=0;
@@ -3146,6 +3152,17 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
     lb.forEach((t,j)=>T(gx,y+4.2+j*2.5,t,{a:"m",h:1.8,ex,b:j===0}));
     hits.push({k:"par",nid:PAR[pk].id,x:gx-7,y:y-5,w:14,h:13})}
   })};
+ // segunda entrada dos inversores de fontes
+ let ALR=-1e9;
+ const drawAlts=(n,cx,dy,y0)=>{const A=uAlts(n.devs); if(!A.length)return; const nd=need(n.devs), hb=HB(n);
+  A.forEach((o,j)=>{const a=o.in2, ax=cx+nd.off[j], ya=dy[o.i]+1.2, ex=!!o.d.ex, ty=hb?y0+4:TOP-10.8; let y=y0+UGAP+hb;
+   add({k:"pl",pts:[[ax-1,ty],[ax+1,ty],[ax,ty+1.8]],cl:true,fill:true,lay:"EQ",ex}); L(ax,ty+1.8,ax,y,{ex});
+   const HD=uAltHead(a); HD.forEach(([s,b],k)=>T(ax+2.5,ty+1.4+k*2.8,s,{h:2,b:!!b,ex}));
+   a.devs.forEach((d,i)=>{const pv=i?a.devs[i-1]:null; uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=ax;p.x2+=ax;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+ax,q[1]+y])} else {p.x+=ax;p.y+=y} add(p)});
+    uDevLabels(d).forEach((t,k)=>T(ax+uLx(d),y+4.4+k*UST.fd*1.42,t,{h:UST.fd,ex:!!d.ex,b:k===0&&!!d.tag})); hits.push({k:"dev",nid:a.id,i,x:ax-11.5,y,w:23,h:uH(d)}); slots.push({k:"chain",nid:a.id,i,x:ax,y}); y+=uH(d)});
+   slots.push({k:"chain",nid:a.id,i:a.devs.length,x:ax,y}); L(ax,y,ax,ya,{ex}); L(cx+3,ya,ax,ya,{ex});
+   hits.push({k:"dev",nid:n.id,i:o.i,x:ax-2,y:ty-1.6,w:Math.max(24,hw(HD.map(h=>h[0]))),h:3+HD.length*2.8});
+   ALR=Math.max(ALR,ax+Math.max(need0(a.devs).r,hw(HD.map(h=>h[0]))))})};
  // nós
  uWalk(q.root,(n,par)=>{const m=LM.get(n), cx=m.cx;
   const exW=!n.kids&&n.circ.ex;
@@ -3156,6 +3173,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
    uDevLabels(d).forEach((s,j)=>T(cx+uLx(d),y+4.4+j*UST.fd*1.42,s,{h:UST.fd,ex:!!d.ex,b:j===0&&!!d.tag}));
    hits.push({k:"dev",nid:n.id,i,x:cx-11.5,y,w:23,h:uH(d)});
   });
+  if(!two){n.devs.forEach((d,i)=>{const yp=i?m.dy[i-1]+uH(n.devs[i-1]):m.y0+UGAP; if(m.dy[i]-yp>.01)L(cx,yp,cx,m.dy[i],{ex:exW})}); drawAlts(n,cx,m.dy,m.y0)}
   if(two){const yb=m.dy[m.ti]+uH(n.devs[m.ti]), yj=yb+2; L(cx,yb,cx,yj,{ex:exW}); L(cx,yj,m.cx2,yj,{ex:exW}); L(m.cx2,yj,m.cx2,yb+4,{ex:exW})}
   for(let i=0;i<=n.devs.length;i++)slots.push({k:"chain",nid:n.id,i,x:two&&i>m.ti?m.cx2:cx,y:i<n.devs.length?m.dy[i]:m.ye});
   // circuito com diferencial próprio: pode receber outros circuitos por baixo do diferencial (passa a grupo)
@@ -3178,13 +3196,14 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  });
  // entradas em paralelo (por exemplo, dois transformadores para o mesmo barramento)
  PAR.forEach((pn,k)=>{const cx=PARX[k], rmm=LM.get(q.root); let y=TOP+UGAP; L(cx,TOP-9,cx,TOP+UGAP); add({k:"pl",pts:[[cx-1,TOP-10.8],[cx+1,TOP-10.8],[cx,TOP-9]],cl:true,fill:true,lay:"EQ"});
-  pn.devs.forEach((d,i)=>{const pv=i?pn.devs[i-1]:null; uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
+  const pdy=chainY(pn.devs,TOP,0).dy; drawAlts(pn,cx,pdy,TOP);
+  pn.devs.forEach((d,i)=>{const pv=i?pn.devs[i-1]:null; if(pdy[i]-y>.01){L(cx,y,cx,pdy[i]); y=pdy[i]} uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
    uDevLabels(d).forEach((t,j)=>T(cx+uLx(d),y+4.4+j*UST.fd*1.42,t,{h:UST.fd,ex:!!d.ex,b:j===0&&!!d.tag})); hits.push({k:"dev",nid:pn.id,i,x:cx-11.5,y,w:23,h:uH(d)}); slots.push({k:"chain",nid:pn.id,i,x:cx,y}); y+=uH(d)});
   slots.push({k:"chain",nid:pn.id,i:pn.devs.length,x:cx,y}); L(cx,y,cx,rmm.by); add({k:"c",x:cx,y:rmm.by,r:.55,fill:true,lay:"BR"}); T(cx+2.5,TOP-9.4,"Entrada "+(k+2),{h:2,b:true}); hits.push({k:"par",nid:pn.id,x:cx-2,y:TOP-13,w:24,h:6})});
  // entrada
  const rm=LM.get(q.root);
  L(rm.cx,TOP-9,rm.cx,TOP); add({k:"pl",pts:[[rm.cx-1,TOP-10.8],[rm.cx+1,TOP-10.8],[rm.cx,TOP-9]],cl:true,fill:true,lay:"EQ"});
- const al=[]; if(q.alim)al.push("Alimentação: "+q.alim); if(q.orig)al.push("Origem: "+q.orig); if(q.preq!==""&&q.preq!=null&&uN(q.preq)>0)al.push("Potência a requisitar: "+uF(uN(q.preq))+" kVA"); if(PAR.length)al.unshift("Entrada 1"); al.forEach((s,j)=>T(rm.cx+2.5,TOP-9.4+j*2.8,s,{h:2,b:PAR.length&&!j}));
+ al.forEach((s,j)=>T(rm.cx+2.5,TOP-9.4+j*2.8,s,{h:2,b:alB&&!j}));
  // quadro de circuitos (tabela)
  const ft=+UST.ft||2, rh0=Math.max(8,ft*3.6);
  const rows=[["c","Circuito",rh0],["d","Designação",+UST.hd||40],["k","Cabo",+UST.hc||22],["L","Comprimento (m)",rh0],["p","Potência (kW)",rh0],["u","ΔU total (%)",rh0],...(tri?[["f","Fase",rh0]]:[])].filter(r=>r[0]==="c"||!UST.hide[r[0]]);
@@ -3215,7 +3234,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  });
  // enquadramento na folha: formato A3…A0 (ou maior), moldura como nas plantas, coluna da VR à direita
  // papel e orientação escolhidos (ou automático) e, se pedido, o esquema centrado na área livre da folha
- const xL=X0-HW, xR=Math.max(XR,...PARX.map(v=>v+26))+16, pg=q.pg||{}, cw=xR-xL, ch=yb, needW=cw+32+8+88.19+5, needH=34+ch+14, vert=pg.ori==="v";
+ const xL=X0-HW, xR=Math.max(XR,ALR-10,...PARX.map(v=>v+26))+16, pg=q.pg||{}, cw=xR-xL, ch=yb, needW=cw+32+8+88.19+5, needH=34+ch+14, vert=pg.ori==="v";
  const FM={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]}; let SZ=null;
  const PLUS={"A4+":[210,594],"A3+":[297,765],"A2+":[420,841],"A1+":[594,1189],"A0+":[841,1682]};
  if(pg.fmt==="pers")SZ={w:Math.max(100,uN(pg.pw)||420),h:Math.max(100,uN(pg.ph)||297)};
@@ -3242,7 +3261,7 @@ const UFMT=[[420,297],[594,420],[841,594],[1189,841]];
 function uSheetSize(wc,hc){for(const f of UFMT)if(f[0]>=wc&&f[1]>=hc)return {w:f[0],h:f[1]}; return {w:Math.ceil(wc),h:Math.max(297,Math.ceil(hc))}}
 function uLegName(d){return d.t==="dj"&&d.dif?"Disjuntor diferencial":(UNAME[d.t]||d.t)}
 function uLegItems(q){const cf=q.leg||{}, H=cf.hide||{}, TX=cf.txt||{}, seen=new Set(), out=[];
- const visit=n=>{(n.devs||[]).forEach(d=>{const k=d.t+(d.t==="dj"&&d.dif?"+dif":""); if(seen.has(k))return; seen.add(k); const def=uLegName(d); out.push({key:k,d,def,s:TX[k]||def,hidden:!!H[k]})}); (n.kids||[]).forEach(visit)};
+ const visit=n=>{uAllDevs(n).forEach(d=>{const k=d.t+(d.t==="dj"&&d.dif?"+dif":""); if(seen.has(k))return; seen.add(k); const def=uLegName(d); out.push({key:k,d,def,s:TX[k]||def,hidden:!!H[k]})}); (n.kids||[]).forEach(visit)};
  visit(q.root); (q.root.par||[]).forEach(visit); return out}
 function uImgSrc(k){ if(k==="vr"){try{const b=PE_TPL&&PE_TPL.MD&&PE_TPL.MD["word/media/image1.jpeg"]; return b?"data:image/jpeg;base64,"+b.slice(4):null}catch(e){return null}} const d=PROJ.pe||{}; return k==="pro"?d.logo||null:d.logoCoord||null}
 function uCbHolder(q,W,H){q.cb=q.cb||{hide:{},v:{}}; return {paper:{w:W||420,h:H||297},se:true,num:q.dn||"",cb:q.cb}}
@@ -4372,7 +4391,7 @@ function peModel(){const N=netCalc(), D=PROJ.uni||{qs:[]}, qs=D.qs||[], byN=new 
  const out={qs:[],alim:[],circ:{},W:N.W||[],maxDuI:0,maxDuO:0,maxIcc:0,difs:new Set(),wc:[],root:null};
  const feedOf=new Map(); qs.forEach(q=>uLeafPath(q).forEach(({leaf,path})=>{const t=leaf.circ.to; if(t&&t!==q.nome&&byN.has(t)&&!feedOf.has(t))feedOf.set(t,{q,leaf,path})}));
  qs.forEach(q=>{const r=N.q[q.nome]; if(!r)return; const root=r.root===q.nome&&!r.parent; const tri=q.ph==="3F"; out.maxIcc=Math.max(out.maxIcc,r.iccMax||0);
-  uWalk(q.root,n=>n.devs.forEach(d=>{ if(d.t==="dif")out.difs.add(uN(d.idn)); if(d.t==="dj"&&d.dif)out.difs.add(uN(d.idn))}));
+  uWalk(q.root,n=>uAllDevs(n).forEach(d=>{ if(d.t==="dif")out.difs.add(uN(d.idn)); if(d.t==="dj"&&d.dif)out.difs.add(uN(d.idn))}));
   const Skva=(r.Ps||0)/NET_COS; out.qs.push({nome:q.nome,parent:r.parent||"",P:r.P,Ps:r.Ps,ks:uKs(q),S:Skva,Ib:r.Ib,esq:r.esq,ph:q.ph,root,du:r.du,iccMax:r.iccMax,cabo:r.feedCabo,L:r.feedL,q});
   if(root)out.root=out.root||{q,r,S:Skva};
   // linha de alimentação do quadro
@@ -4600,7 +4619,7 @@ function peMQ(M){const rows=[[{v:"MAPA DE QUANTIDADES",s:4}],[{v:"Instalações 
  let cap=0; const chap=t=>{cap++; rows.push([{v:String(cap),s:6},{v:t,s:6},{v:"",s:2},{v:"",s:2},{v:"",s:2},{v:"",s:2}]); return {n:0}}, item=(c,des,un,q)=>{c.n++; const r=rows.length+1; rows.push([{v:cap+"."+c.n,s:9},{v:des,s:2},{v:un,s:9},typeof q==="number"?{v:+q.toFixed(2),s:3}:q,{v:"",s:7},{f:`IF(OR(D${r}="",E${r}=""),"",D${r}*E${r})`,s:7}])};
  // quadros e aparelhagem dos quadros
  if(M.qs.length){const c=chap("Quadros eléctricos"); M.qs.forEach(q=>{item(c,`Quadro eléctrico ${q.nome}, em poliéster, classe II, com porta e fechadura, barramentos, ligador de massas e reserva de espaço, equipado conforme esquema unifilar com:`,"un",1);
-   const cnt=new Map(); uWalk(q.q.root,n=>n.devs.forEach(dv=>{const k=(UNAME[dv.t]||dv.t)+" "+uDevLabels(dv).filter(x=>x!==dv.tag).join(" "); cnt.set(k,(cnt.get(k)||0)+1)}));
+   const cnt=new Map(); uWalk(q.q.root,n=>uAllDevs(n).forEach(dv=>{const k=(UNAME[dv.t]||dv.t)+" "+uDevLabels(dv).filter(x=>x!==dv.tag).join(" "); cnt.set(k,(cnt.get(k)||0)+1)}));
    [...cnt.entries()].forEach(([k,v])=>{const r=rows.length+1; rows.push([{v:"",s:9},{v:"   – "+k,s:2},{v:"un",s:9},{v:v,s:5},{v:"",s:2},{v:"",s:2}])})})}
  // cabos e aparelhagem desenhados (todas as plantas)
  const cabs=new Map(), syms=new Map(); allEnts().forEach(e=>{ if(e.exist)return;
@@ -4857,7 +4876,7 @@ function gerMakeUni(G,R,quiet){const d=uDoc(), D=gerData(); UNI.undo.push(JSON.s
  q.root.kids.forEach(l=>{l.circ.gm=true});
  if(old){const keep=(old.root.kids||[]).filter(l=>!(l.circ&&l.circ.gm)); old.root.devs=q.root.devs; old.root.par=q.root.par; old.root.kids=q.root.kids.concat(keep); ["ph","local","orig","ks","gen","src","notas"].forEach(k2=>old[k2]=q[k2])} else d.qs.push(q);
  D.uni=nome;
- if(G.ats){const tq=d.qs.find(x=>x.nome===G.q); if(tq){const i=tq.root.devs.findIndex(x=>x.t==="ats"); const a={...uDev("ats","3F"),In:R.Iats,pol:"4P",fontes:"Rede / "+nome,ctrl:G.com==="auto"?"auto":"man"}; if(i>=0)tq.root.devs[i]={...tq.root.devs[i],...a}; else tq.root.devs.unshift(a)}}
+ if(G.ats){const tq=d.qs.find(x=>x.nome===G.q); if(tq){const i=tq.root.devs.findIndex(x=>x.t==="ats"); const a={...uDev("ats","3F"),In:R.Iats,pol:"4P",fontes:"Rede / "+nome,ctrl:G.com==="auto"?"auto":"man"}; if(i>=0)tq.root.devs[i]={...tq.root.devs[i],...a}; else tq.root.devs.unshift(a); const ad=i>=0?tq.root.devs[i]:tq.root.devs[0]; ad.in2={...uIn2New(ad),...(ad.in2||{}),on:true,nome:nome,orig:nome,alim:R.cab.desig}}}
  saveLocal(); if(!quiet){toast("Esquema «"+nome+"» "+(old?"atualizado":"criado")+(G.ats&&d.qs.some(x=>x.nome===G.q)?", com o inversor de fontes à entrada do «"+G.q+"»":"")+".",5000); openUni(nome)} return nome}
 /* ---------- implantação paramétrica ---------- */
 const GER_CAP=[250,500,750,1000,1500,2000,2500,3000,4000,5000,6000,8000,10000,15000,20000,25000,30000,40000,50000];
@@ -6462,7 +6481,7 @@ Object.assign(UFD,{
  const o=[], ex=!!d.ex, H=uH(d); const L=(x1,y1,x2,y2,dash)=>o.push({k:"l",x1,y1,x2,y2,dash,lay:"EQ",ex}), PL=(pts,cl,fill,dash)=>o.push({k:"pl",pts,cl,fill,dash,lay:"EQ",ex}), C=(x,y,r,fill)=>o.push({k:"c",x,y,r,fill,lay:"EQ",ex}), T=(x,y,s,h,a)=>o.push({k:"t",x,y,s,h:h||2.2,a:a||"m",v:"m",lay:"EQ",ex});
  const blade=(x,y0,y1)=>L(x,y1,x-3.4,y0+.4), earth=(x,y)=>{L(x,y,x,y+1.4); L(x-1.4,y+1.4,x+1.4,y+1.4); L(x-.9,y+2,x+.9,y+2); L(x-.4,y+2.6,x+.4,y+2.6)};
  switch(t){
-  case "ats": L(0,0,0,3); L(-3,3,3,3); [-3,3].forEach(x=>{L(x,3,x,5.5); blade(x,5.5,11); L(x,11,x,14)}); L(-3,14,3,14); L(0,14,0,H); L(-5.6,8.3,-1.8,8.3,true); C(-8.5,8.3,1.6); T(-8.5,8.3,"M",1.8); break;
+  case "ats": L(0,0,0,3); if(d.in2&&d.in2.on){L(-3,3,0,3); L(3,1.2,3,3)} else L(-3,3,3,3); [-3,3].forEach(x=>{L(x,3,x,5.5); blade(x,5.5,11); L(x,11,x,14)}); L(-3,14,3,14); L(0,14,0,H); L(-5.6,8.3,-1.8,8.3,true); C(-8.5,8.3,1.6); T(-8.5,8.3,"M",1.8); break;
   case "ib": L(-4,0,4,0); L(0,0,0,4.6); d.tipo==="dj"?(L(-1,3.6,1,5.6),L(-1,5.6,1,3.6)):L(-1.3,4.6,1.3,4.6); blade(0,4.6,12); L(0,12,0,H); L(-4,H,4,H); break;
   case "mtim": L(0,0,0,4.6); C(0,5.3,.7); blade(0,5.6,12); L(0,12,0,H); L(0,14.5,-4.5,14.5); blade(-4.5,14.5,17.5); earth(-4.5,17.5); break;
   case "mtqm": L(0,0,0,4.6); C(0,5.3,.7); blade(0,5.6,11); PL([[-1.2,11],[1.2,11],[1.2,16],[-1.2,16]],true); L(0,11,0,16); L(0,16,0,H); L(0,17.6,-4.5,17.6); earth(-4.5,17.6); break;
@@ -7601,7 +7620,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="56", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="57", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7842,6 +7861,31 @@ function bakImport(){const i=document.createElement("input"); i.type="file"; i.a
   toast("Definições importadas. A app vai recarregar…",2500); setTimeout(()=>location.reload(),1200)})}; i.click()}
 CMDS.push({id:"defexp",n:"Exportar definições (para outro computador)…",g:"Ficheiro",a:["DEFEXP","BACKUP"],f:()=>bakExport()},
  {id:"defimp",n:"Importar definições (de outro computador)…",g:"Ficheiro",a:["DEFIMP","RESTORE"],f:()=>bakImport()});
+
+/* ================= v57: inversor de fontes com segunda entrada ================= */
+// d.in2 = {id,on,nome1,nome,orig,alim,devs}: a 2.ª entrada é uma coluna própria, com aparelhos, à direita do inversor (uAlts/uAltOf no uLayout).
+function uIn2New(d){const f=String(d.fontes||"").split("/").map(x=>x.trim()); return {id:uId(),on:true,nome1:f[0]||"Rede",nome:f.slice(1).join(" / ")||"Grupo",orig:"",alim:"",devs:[]}}
+function uAlts(devs){return (devs||[]).map((d,i)=>({d,i,in2:d.in2})).filter(o=>o.d.t==="ats"&&o.in2&&o.in2.on)}
+function uAllDevs(n){return (n.devs||[]).flatMap(d=>[d,...(d.t==="ats"&&d.in2&&d.in2.on?d.in2.devs||[]:[])])}
+function uAltHead(a){const H=[[a.nome||"Entrada 2",true]]; if(a.alim)H.push(["Alimentação: "+a.alim]); if(a.orig)H.push(["Origem: "+a.orig]); return H}
+// ids únicos (cópias, importações) e procura de aparelhos também dentro da 2.ª entrada
+{const _m=uMap; uMap=function(q){const M=_m.apply(this,arguments); [...M.values()].forEach(e=>uAlts(e.n.devs).forEach(o=>{ if(!Array.isArray(o.in2.devs))o.in2.devs=[]; if(!o.in2.id||(M.has(o.in2.id)))o.in2.id=uId();
+ M.set(o.in2.id,{n:o.in2,p:null,pi:-1,d:0,alt:true,host:e.n,ats:o.d})})); return M}}
+{const _v=uValidSlots; uValidSlots=function(pl){let s=_v.apply(this,arguments); if(!pl)return s; const q=uQ(), M=q&&uMap(q); if(!M)return s; let t=pl.t; if(pl.kind==="dev"){const e=M.get(pl.nid), d=e&&e.n.devs[pl.i]; t=d&&d.t}
+ return t==="ats"?s.filter(x=>!(M.get(x.nid)||{}).alt):s}}
+// um inversor novo já traz a segunda entrada
+{const _d=uDrop; uDrop=function(pl,slot){const r=_d.apply(this,arguments); if(pl&&pl.kind==="new"&&pl.t==="ats"&&slot){const e=uResolve(), d=e&&e.k==="dev"&&!e.alt&&e.n.devs[e.i]; if(d&&d.t==="ats"&&!d.in2){d.in2=uIn2New(d); uDone(); toast("Inversor com segunda entrada: largue os aparelhos (disjuntor, gerador…) na coluna da direita.",4500)}} return r}}
+{const _l=uDevLabels; uDevLabels=function(d){ if(d.t==="ats"&&d.in2&&d.in2.on)return _l({...d,fontes:[d.in2.nome1,d.in2.nome].filter(Boolean).join(" / ")}); return _l.apply(this,arguments)}}
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), e=box&&uResolve(); if(!e||e.k!=="dev"||e.alt)return r; const d=e.n.devs[e.i]; if(!d||d.t!=="ats"||(!e.n.kids&&uTrIdx(e.n)>=0&&e.n.circ))return r;
+ const a=d.in2||{...uIn2New(d),on:false}, sub=document.createElement("div"); sub.id="uIn2";
+ sub.innerHTML="<h3>Segunda entrada</h3>"+uFields([["on","Com segunda entrada","chk"]],a)+(a.on?uFields([["nome1","Nome da entrada 1","text",null,"ex.: Rede"],["nome","Nome da entrada 2","text",null,"ex.: Grupo"],["orig","Origem da entrada 2","text",null,"ex.: Q.GRUPO"],["alim","Cabo da entrada 2","text","uCabos","ex.: XV 5G16"]],a)+'<div class="small">Arraste os aparelhos da segunda entrada para a coluna à direita do inversor.</div>':"");
+ const bt=box.querySelector(".btns"); if(bt)bt.before(sub); else box.appendChild(sub);
+ if(a.on){const f=box.querySelector('[data-k="fontes"]'); if(f&&f.closest(".row"))f.closest(".row").style.display="none"}
+ uBind(sub,a,k=>{d.in2=a; if(k==="nome1"||k==="nome")d.fontes=[a.nome1,a.nome].filter(Boolean).join(" / "); if(k==="on")setTimeout(uProps,0)}); return r}}
+{const _c=uChecks; uChecks=function(q){const W=_c.apply(this,arguments), M=uMap(q); M.forEach(e=>{ if(!e.alt)return; const d=e.ats, a=e.n, In=uN(d.In), i=e.host.devs.indexOf(d), sel={k:"dev",nid:e.host.id,i};
+  const last=L=>[...L].reverse().find(x=>uIsProt(x)), p1=last(e.host.devs.slice(0,i)), p2=last(a.devs);
+  [[p1,a.nome1||"entrada 1"],[p2,a.nome||"entrada 2"]].forEach(([p,nm])=>{ if(p&&In>0&&uN(p.In)>In)W.push({msg:"Inversor de "+uF(In,0)+" A abaixo da proteção da entrada «"+nm+"» ("+uF(uN(p.In),0)+" A).",sel})});
+  const cz=p2&&a.alim?uCableIz(a.alim,q.ph==="3F"):null; if(cz){const I=uN(p2.In); if(p2.t==="fus"?1.6*I>1.45*cz.Iz:I>cz.Iz)W.push({msg:"Entrada «"+(a.nome||"2")+"»: cabo "+a.alim+" (Iz ≈ "+uF(cz.Iz,1)+" A) não fica protegido por "+uF(I,1)+" A.",sel})}}); return W}}
 
 /* ================= Arranque ================= */
 </script>
