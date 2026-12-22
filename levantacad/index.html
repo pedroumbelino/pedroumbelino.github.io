@@ -3108,26 +3108,29 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  const hw=ls=>Math.max(0,...ls.map(t=>4+String(t).length*2*.6));
  // colunas das segundas entradas dos inversores: off = distância ao eixo da coluna principal
  const need=devs=>{const b=need0(devs), A=uAlts(devs); if(!A.length)return b; let r=Math.max(b.r,devs===q.root.devs?hw(al):0); const off=[]; A.forEach(o=>{const a=need0(o.in2.devs); off.push(r+a.l); r+=a.l+Math.max(a.r,hw(uAltHead(o.in2).map(h=>h[0])))}); return {l:b.l,r,off}};
- const altH=a=>a.devs.reduce((t,d)=>t+uH(d),0), HB=n=>n===q.root||PAR.includes(n)?0:12;
- const chainY=(devs,y0,hb,ti)=>{let y=y0+UGAP; const dy=[]; devs.forEach((d,i)=>{ if(d.t==="ats"&&d.in2&&d.in2.on)y=Math.max(y,y0+UGAP+hb+altH(d.in2)); dy.push(y); y+=uH(d); if(i===ti)y+=4}); return {dy,ye:y}};
+ const DX=n=>n.kids?(+n.dx||0):Math.max(0,+n.dx||0);
+ // eixo de um grupo: ao centro dos circuitos, encostado ao circuito mais próximo se a diferença for pequena; depois o desvio pedido
+ const AXI=(n,m)=>{const K=n.kids.map(k=>LM.get(k).cx); let c=(K[0]+K[K.length-1])/2; const s=K.reduce((b,v)=>Math.abs(v-c)<Math.abs(b-c)?v:b,K[0]); if(Math.abs(s-c)<UCW*.45)c=s; m.ax0=c; return Math.min(m.x0+m.w-3,Math.max(m.x0+3,c+DX(n)))};
+ const altH=a=>a.devs.reduce((t,d)=>t+uH(d)+uGapY(d),0), HB=n=>n===q.root||PAR.includes(n)?0:12;
+ const chainY=(devs,y0,hb,ti)=>{let y=y0+UGAP; const dy=[]; devs.forEach((d,i)=>{ if(d.t==="ats"&&d.in2&&d.in2.on)y=Math.max(y,y0+UGAP+hb+altH(d.in2)); y+=uGapY(d); dy.push(y); y+=uH(d); if(i===ti)y+=4}); return {dy,ye:y}};
  const need0=devs=>{let l=5,r=6; devs.forEach(d=>{uDevPrims(d).forEach(p=>{const xs=p.k==="l"?[p.x1,p.x2]:p.k==="pl"?p.pts.map(q=>q[0]):p.k==="c"?[p.x-p.r,p.x+p.r]:[p.x]; xs.forEach(x=>{l=Math.max(l,-x+2); r=Math.max(r,x+2)})});
    {const lx=uLx(d); uDevLabels(d).forEach(t=>r=Math.max(r,lx+String(t).length*UST.fd*.58+2))}}); return {l,r}};
- const W=n=>{let w=UCW, nd=null; if(n.kids&&n.kids.length){w=0; n.kids.forEach(k=>w+=W(k)); w=Math.max(UCW,w)} else {const ti=uTrIdx(n); if(ti>=0){const a=need(n.devs.slice(0,ti+1)), b=need(n.devs.slice(ti+1)), w1=Math.max(UCW,a.l+a.r), w2=Math.max(UCW,b.l+b.r); LM.set(n,{w:w1+w2,nd:a,nd2:b,w1,ti}); return w1+w2}
-  nd=need(n.devs); w=Math.max(UCW,nd.l+nd.r)} if(n.kids&&n!==q.root&&uAlts(n.devs).length){LM.set(n,{w,nd}); X(n,0); w=Math.max(w,LM.get(n).cx+need(n.devs).r)} LM.set(n,{w,nd}); return w};
- const X=(n,x0)=>{const m=LM.get(n); m.x0=x0; if(n.kids&&n.kids.length){let x=x0; n.kids.forEach(k=>{X(k,x); x+=LM.get(k).w}); m.cx=(LM.get(n.kids[0]).cx+LM.get(n.kids[n.kids.length-1]).cx)/2} else {const w1=m.w1||m.w; m.cx=m.nd?x0+m.nd.l+(w1-m.nd.l-m.nd.r)/2:x0+UCW/2; if(m.w1)m.cx2=x0+m.w1+m.nd2.l+(m.w-m.w1-m.nd2.l-m.nd2.r)/2}};
+ const W=n=>{let w=UCW, nd=null; if(n.kids&&n.kids.length){w=0; n.kids.forEach(k=>w+=W(k)); w=Math.max(UCW,w)} else {const ti=uTrIdx(n); if(ti>=0){const a=need(n.devs.slice(0,ti+1)), b=need(n.devs.slice(ti+1)), w1=Math.max(UCW,a.l+a.r), w2=Math.max(UCW,b.l+b.r); LM.set(n,{w:w1+w2+DX(n),nd:a,nd2:b,w1:w1+DX(n),ti}); return w1+w2+DX(n)}
+  nd=need(n.devs); w=Math.max(UCW,nd.l+nd.r)+(n.kids?0:DX(n))} if(n.kids&&n!==q.root&&uAlts(n.devs).length){LM.set(n,{w,nd}); X(n,0); w=Math.max(w,LM.get(n).cx+need(n.devs).r)} LM.set(n,{w,nd}); return w};
+ const X=(n,x0)=>{const m=LM.get(n); m.x0=x0; if(n.kids&&n.kids.length){let x=x0; n.kids.forEach(k=>{X(k,x); x+=LM.get(k).w}); m.cx=AXI(n,m)} else {const ex=n.kids?0:DX(n), w1=(m.w1||m.w)-ex; m.ax0=x0+m.nd.l+(w1-m.nd.l-m.nd.r)/2; m.cx=m.ax0+ex+(n.kids?DX(n):0); if(n.kids)m.cx=Math.min(x0+m.w-3,Math.max(x0+3,m.cx)); if(m.w1)m.cx2=x0+m.w1+m.nd2.l+(m.w-m.w1-m.nd2.l-m.nd2.r)/2}};
  W(q.root); X(q.root,0);
  const TOP=14;
  const PAR=(q.root.par||[]);
- const {S:SEC,NS}=uSecs(q), SECT=NS>1&&!!q.root.kids, CG=30, SR=[], INCX=[];
+ const {S:SEC,NS}=uSecs(q), SECT=NS>1&&!!q.root.kids, CG=30, SR=[], INCX=[], INC0=[], DX2=n=>+n.dx||0;
  if(SECT){const K=q.root.kids; K.forEach(c=>{c.sec=Math.min(NS-1,Math.max(0,+c.sec||0))}); const o=K.map((c,i)=>[c,i]).sort((a,b)=>(a[0].sec-b[0].sec)||(a[1]-b[1])).map(a=>a[0]); K.splice(0,K.length,...o);
   let x=0, gi=0; for(let s2=0;s2<NS;s2++){const ks=K.filter(c=>c.sec===s2), kw=ks.reduce((t,c)=>t+LM.get(c).w,0);
    const inc=SEC.map((v,j)=>v===s2?j:-1).filter(j=>j>=0), nn=inc.map(j=>need(j?PAR[j-1].devs:q.root.devs)), iw=nn.reduce((t,v)=>t+v.l+v.r,0), w=Math.max(UCW,kw,iw);
-   let kx=x+(w-kw)/2; ks.forEach(c=>{X(c,kx); kx+=LM.get(c).w}); let ix=x+(w-iw)/2; inc.forEach((j,t)=>{ix+=nn[t].l; INCX[j]=ix; ix+=nn[t].r});
+   let kx=x+(w-kw)/2; ks.forEach(c=>{X(c,kx); kx+=LM.get(c).w}); let ix=x+(w-iw)/2; inc.forEach((j,t)=>{ix+=nn[t].l; const pj=j?PAR[j-1]:q.root; INC0[j]=ix; INCX[j]=Math.min(x+w-3,Math.max(x+3,ix+DX2(pj))); ix+=nn[t].r});
    SR.push({x1:x,x2:x+w,ks,i0:gi}); gi+=ks.length; x+=w; if(s2<NS-1)x+=CG}
-  const rmS=LM.get(q.root); rmS.x0=0; rmS.w=x; rmS.cx=INCX[0]}
- const Y=(n,y0)=>{const m=LM.get(n); m.y0=y0; const cy=chainY(n.devs,y0,HB(n),m.ti); m.dy=cy.dy; m.ye=cy.ye; let yb=m.ye; if(n===q.root)PAR.forEach(pn=>{yb=Math.max(yb,chainY(pn.devs,y0,0).ye)}); if(n.kids){m.by=yb+UGAP; n.kids.forEach(k=>Y(k,m.by))}};
+  const rmS=LM.get(q.root); rmS.x0=0; rmS.w=x; rmS.cx=INCX[0]; rmS.ax0=INC0[0]}
+ const Y=(n,y0)=>{const m=LM.get(n); m.y0=y0; const cy=chainY(n.devs,y0,HB(n),m.ti); m.dy=cy.dy; m.ye=cy.ye; let yb=m.ye; if(n===q.root)PAR.forEach(pn=>{yb=Math.max(yb,chainY(pn.devs,y0,0).ye)}); if(n.kids){m.by=yb+UGAP+Math.max(0,+n.gb||0); n.kids.forEach(k=>Y(k,m.by))}};
  Y(q.root,TOP);
- const rm0=LM.get(q.root), PARX=[]; { const nr=need(q.root.devs); let x=rm0.cx+nr.r; PAR.forEach((pn,k)=>{const nd=need(pn.devs); x+=nd.l; PARX.push(SECT?INCX[k+1]:x); x+=nd.r}) }
+ const rm0=LM.get(q.root), PARX=[], PAR0=[], AL=[], devY=[]; { const nr=need(q.root.devs); let x=rm0.cx+nr.r; PAR.forEach((pn,k)=>{const nd=need(pn.devs); x+=nd.l; const p0=x; x=Math.max(rm0.cx+8,x+(SECT?0:DX2(pn))); PARX.push(SECT?INCX[k+1]:x); PAR0.push(SECT?INC0[k+1]:p0); x+=nd.r}) }
  const leaves=[], cols=[]; let yt=0;
  uWalk(q.root,n=>{ if(!n.kids){leaves.push(n); cols.push(n); yt=Math.max(yt,LM.get(n).ye)} else if(!n.kids.length&&n!==q.root){cols.push(n); yt=Math.max(yt,LM.get(n).by+8)}});
  yt=Math.max(yt+6,LM.get(q.root).by+14);
@@ -3155,10 +3158,10 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  // segunda entrada dos inversores de fontes
  let ALR=-1e9;
  const drawAlts=(n,cx,dy,y0)=>{const A=uAlts(n.devs); if(!A.length)return; const nd=need(n.devs), hb=HB(n);
-  A.forEach((o,j)=>{const a=o.in2, ax=cx+nd.off[j], ya=dy[o.i]+1.2, ex=!!o.d.ex, ty=hb?y0+4:TOP-10.8; let y=y0+UGAP+hb;
-   add({k:"pl",pts:[[ax-1,ty],[ax+1,ty],[ax,ty+1.8]],cl:true,fill:true,lay:"EQ",ex}); L(ax,ty+1.8,ax,y,{ex});
+  A.forEach((o,j)=>{const a=o.in2, ax0=cx+nd.off[j], ax=Math.max(cx+8,ax0+(+a.dx||0)), ya=dy[o.i]+1.2, ex=!!o.d.ex, ty=hb?y0+4:TOP-10.8; let y=y0+UGAP+hb;
+   AL.push({id:a.id,x:ax,dx:ax-ax0}); add({k:"pl",pts:[[ax-1,ty],[ax+1,ty],[ax,ty+1.8]],cl:true,fill:true,lay:"EQ",ex}); L(ax,ty+1.8,ax,y,{ex});
    const HD=uAltHead(a); HD.forEach(([s,b],k)=>T(ax+2.5,ty+1.4+k*2.8,s,{h:2,b:!!b,ex}));
-   a.devs.forEach((d,i)=>{const pv=i?a.devs[i-1]:null; uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=ax;p.x2+=ax;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+ax,q[1]+y])} else {p.x+=ax;p.y+=y} add(p)});
+   a.devs.forEach((d,i)=>{const pv=i?a.devs[i-1]:null, gg=uGapY(d); if(gg){L(ax,y,ax,y+gg,{ex}); y+=gg} devY.push({id:a.id,i,y}); uDevPrims(d,pv&&pv.t,pv?uH(pv)+gg:0).forEach(p=>{ if(p.k==="l"){p.x1+=ax;p.x2+=ax;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+ax,q[1]+y])} else {p.x+=ax;p.y+=y} add(p)});
     uDevLabels(d).forEach((t,k)=>T(ax+uLx(d),y+4.4+k*UST.fd*1.42,t,{h:UST.fd,ex:!!d.ex,b:k===0&&!!d.tag})); hits.push({k:"dev",nid:a.id,i,x:ax-11.5,y,w:23,h:uH(d)}); slots.push({k:"chain",nid:a.id,i,x:ax,y}); y+=uH(d)});
    slots.push({k:"chain",nid:a.id,i:a.devs.length,x:ax,y}); L(ax,y,ax,ya,{ex}); L(cx+3,ya,ax,ya,{ex});
    hits.push({k:"dev",nid:n.id,i:o.i,x:ax-2,y:ty-1.6,w:Math.max(24,hw(HD.map(h=>h[0]))),h:3+HD.length*2.8});
@@ -3168,12 +3171,12 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
   const exW=!n.kids&&n.circ.ex;
   L(cx,m.y0,cx,m.y0+UGAP,{ex:exW});
   const two=m.ti!=null;
-  n.devs.forEach((d,i)=>{const y=m.dy[i], cx=two&&i>m.ti?m.cx2:m.cx, pv=i&&!(two&&i===m.ti+1)?n.devs[i-1]:null;
-   uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
+  n.devs.forEach((d,i)=>{const y=m.dy[i], cx=two&&i>m.ti?m.cx2:m.cx, pv=i&&!(two&&i===m.ti+1)?n.devs[i-1]:null; devY.push({id:n.id,i,y});
+   uDevPrims(d,pv&&pv.t,pv?y-m.dy[i-1]:0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
    uDevLabels(d).forEach((s,j)=>T(cx+uLx(d),y+4.4+j*UST.fd*1.42,s,{h:UST.fd,ex:!!d.ex,b:j===0&&!!d.tag}));
    hits.push({k:"dev",nid:n.id,i,x:cx-11.5,y,w:23,h:uH(d)});
   });
-  if(!two){n.devs.forEach((d,i)=>{const yp=i?m.dy[i-1]+uH(n.devs[i-1]):m.y0+UGAP; if(m.dy[i]-yp>.01)L(cx,yp,cx,m.dy[i],{ex:exW})}); drawAlts(n,cx,m.dy,m.y0)}
+  n.devs.forEach((d,i)=>{const yp=(i?m.dy[i-1]+uH(n.devs[i-1]):m.y0+UGAP)+(two&&i===m.ti+1?4:0), xx=two&&i>m.ti?m.cx2:cx; if(m.dy[i]-yp>.01)L(xx,yp,xx,m.dy[i],{ex:exW})}); if(!two)drawAlts(n,cx,m.dy,m.y0);
   if(two){const yb=m.dy[m.ti]+uH(n.devs[m.ti]), yj=yb+2; L(cx,yb,cx,yj,{ex:exW}); L(cx,yj,m.cx2,yj,{ex:exW}); L(m.cx2,yj,m.cx2,yb+4,{ex:exW})}
   for(let i=0;i<=n.devs.length;i++)slots.push({k:"chain",nid:n.id,i,x:two&&i>m.ti?m.cx2:cx,y:i<n.devs.length?m.dy[i]:m.ye});
   // circuito com diferencial próprio: pode receber outros circuitos por baixo do diferencial (passa a grupo)
@@ -3197,7 +3200,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  // entradas em paralelo (por exemplo, dois transformadores para o mesmo barramento)
  PAR.forEach((pn,k)=>{const cx=PARX[k], rmm=LM.get(q.root); let y=TOP+UGAP; L(cx,TOP-9,cx,TOP+UGAP); add({k:"pl",pts:[[cx-1,TOP-10.8],[cx+1,TOP-10.8],[cx,TOP-9]],cl:true,fill:true,lay:"EQ"});
   const pdy=chainY(pn.devs,TOP,0).dy; drawAlts(pn,cx,pdy,TOP);
-  pn.devs.forEach((d,i)=>{const pv=i?pn.devs[i-1]:null; if(pdy[i]-y>.01){L(cx,y,cx,pdy[i]); y=pdy[i]} uDevPrims(d,pv&&pv.t,pv?uH(pv):0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
+  pn.devs.forEach((d,i)=>{const pv=i?pn.devs[i-1]:null; if(pdy[i]-y>.01){L(cx,y,cx,pdy[i]); y=pdy[i]} devY.push({id:pn.id,i,y}); uDevPrims(d,pv&&pv.t,pv?y-pdy[i-1]:0).forEach(p=>{ if(p.k==="l"){p.x1+=cx;p.x2+=cx;p.y1+=y;p.y2+=y} else if(p.k==="pl"){p.pts=p.pts.map(q=>[q[0]+cx,q[1]+y])} else {p.x+=cx;p.y+=y} add(p)});
    uDevLabels(d).forEach((t,j)=>T(cx+uLx(d),y+4.4+j*UST.fd*1.42,t,{h:UST.fd,ex:!!d.ex,b:j===0&&!!d.tag})); hits.push({k:"dev",nid:pn.id,i,x:cx-11.5,y,w:23,h:uH(d)}); slots.push({k:"chain",nid:pn.id,i,x:cx,y}); y+=uH(d)});
   slots.push({k:"chain",nid:pn.id,i:pn.devs.length,x:cx,y}); L(cx,y,cx,rmm.by); add({k:"c",x:cx,y:rmm.by,r:.55,fill:true,lay:"BR"}); T(cx+2.5,TOP-9.4,"Entrada "+(k+2),{h:2,b:true}); hits.push({k:"par",nid:pn.id,x:cx-2,y:TOP-13,w:24,h:6})});
  // entrada
@@ -3246,6 +3249,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  if(pg.ctr){const aw=Wd-5-88.19-8-32, ah=Hd-5-6-34; ox+=Math.max(0,(aw-cw)/2); oy+=Math.max(0,(ah-ch)/2)}
  const sh=o=>{ if(o.k==="l"){o.x1+=ox;o.x2+=ox;o.y1+=oy;o.y2+=oy} else if(o.k==="pl"){o.pts=o.pts.map(q=>[q[0]+ox,q[1]+oy])} else {o.x+=ox;o.y+=oy}};
  P.forEach(sh); hits.forEach(h=>{h.x+=ox;h.y+=oy}); slots.forEach(s=>{s.x+=ox;s.y+=oy; if(s.y2!=null)s.y2+=oy});
+ const colX=[], busY=[]; uWalk(q.root,n=>{const m=LM.get(n); colX.push({id:n.id,x:m.cx+ox,dx:m.cx-m.ax0}); if(n.kids)busY.push({id:n.id,y:m.by+oy})}); PAR.forEach((pn,k)=>colX.push({id:pn.id,x:PARX[k]+ox,dx:PARX[k]-PAR0[k]})); AL.forEach(a=>colX.push({...a,x:a.x+ox})); devY.forEach(d=>d.y+=oy);
  const M=(x1,y1,x2,y2,w)=>P.push({k:"l",x1,y1,x2,y2,lay:"MD",w});
  const TM=(x,y,s,o)=>P.push({k:"t",x,y,s:String(s),h:2.2,a:"s",lay:"MD",...(o||{})});
  M(25,5,Wd-5,5,.5); M(Wd-5,5,Wd-5,Hd-5,.5); M(Wd-5,Hd-5,25,Hd-5,.5); M(25,Hd-5,25,5,.5);
@@ -3254,7 +3258,7 @@ function uLayout(q){UST=uStyle(q); UCW=+UST.cw||24; const NET=netCalc(), NQ=NET.
  if(NQ&&!q.ptm)sub.push("Queda de tensão até ao quadro "+uF(NQ.du)+" % · Icc máx. no barramento "+uF(NQ.iccMax/1000,2)+" kA · Ib "+uF(NQ.Ib,1)+" A (ks "+uF(uKs(q))+") · "+NQ.esq+(uN(q.preq)>0?" · potência a requisitar "+uF(uN(q.preq))+" kVA":NQ.root===q.nome&&NQ.pc!==undefined&&!q.gen?" · potência a contratar "+(NQ.pc?uF(NQ.pc)+" kVA":"BTE"):""));
  {const mc=Math.max(30,Math.floor((Wd-5-88.19-6-32)/(2.4*.7))); sub.flatMap(s2=>uWrap(s2.replace(/ · /g," ·\u00a0"),mc,4)).forEach((s2,j)=>TM(32,21+j*3.6,s2.replace(/\u00a0/g," "),{h:2.4}))}
  uSheetColumn(q,P,Wd,Hd);
- return {P,hits,slots,W:Wd,H:Hd,leaves,fit,need:[needW,needH]}}
+ return {P,hits,slots,W:Wd,H:Hd,leaves,fit,need:[needW,needH],colX,busY,devY}}
 
 // ---------- folha do esquema: carimbo da VR, simbologia e notas (como nas plantas) ----------
 const UFMT=[[420,297],[594,420],[841,594],[1189,841]];
@@ -3581,13 +3585,13 @@ function uImportJSON(txt){let o; try{o=JSON.parse(txt)}catch(e){toast("JSON inv�
   const dev=x=>({...uDev(x.t,q.ph),...x});
   const node=(n,top)=>{const r={id:uId(),devs:(n.devs||[]).map(dev)};
    if(top||Array.isArray(n.kids)&&!n.circ)r.kids=(n.kids||[]).map(c=>node(c)); else {r.kids=null; r.circ={ref:"",des:"",cabo:"",p:"",fase:"auto",ex:false,...(n.circ||{})}}
-   if(n.sec!=null)r.sec=+n.sec||0; return r};
-  q.root=node(q.root||{},true); if(q0.root&&Array.isArray(q0.root.par))q.root.par=q0.root.par.map(pn=>({id:uId(),devs:(pn.devs||[]).map(dev),...(pn.ib?{ib:{...pn.ib}}:{})}));
+   if(n.sec!=null)r.sec=+n.sec||0; if(+n.dx)r.dx=+n.dx; if(+n.gb)r.gb=+n.gb; return r};
+  q.root=node(q.root||{},true); if(q0.root&&Array.isArray(q0.root.par))q.root.par=q0.root.par.map(pn=>({id:uId(),devs:(pn.devs||[]).map(dev),...(+pn.dx?{dx:+pn.dx}:{}),...(pn.ib?{ib:{...pn.ib}}:{})}));
   if(!q.src)q.src={tipo:"rede",icc:"10",esq:"TT",RA:""}; if(q.ks==null)q.ks="1";
   d.qs.push(q); names.push(nm)});
  d.act=d.qs.length-1; UNI.sel=null; uFillQ(); uDone(); setTimeout(uFit,30); toast("Importado: "+names.join(", "),3500)}
-function uExportJSON(){const q=uQ(); if(!q)return; const strip=n=>{const r={devs:n.devs}; if(n.kids)r.kids=n.kids.map(strip); else r.circ=n.circ; if(n.sec!=null)r.sec=n.sec; return r};
- const o={formato:"LevantaCAD unifilar",versao:1,quadros:[{...q,root:{...strip(q.root),...(q.root.par?{par:q.root.par.map(p=>({devs:p.devs,ib:p.ib}))}:{})}}]};
+function uExportJSON(){const q=uQ(); if(!q)return; const strip=n=>{const r={devs:n.devs}; if(n.kids)r.kids=n.kids.map(strip); else r.circ=n.circ; if(n.sec!=null)r.sec=n.sec; if(n.dx)r.dx=n.dx; if(n.gb)r.gb=n.gb; return r};
+ const o={formato:"LevantaCAD unifilar",versao:1,quadros:[{...q,root:{...strip(q.root),...(q.root.par?{par:q.root.par.map(p=>({devs:p.devs,ib:p.ib,dx:p.dx}))}:{})}}]};
  const b=new Blob([JSON.stringify(o,null,1)],{type:"application/json"}), a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=(q.nome||"quadro").replace(/[^\w.-]+/g,"_")+".unifilar.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function buildUniUI(){const d=document.createElement("div"); d.id="uni";
  d.innerHTML=`<div id="unitop"><b style="color:var(--acc);margin-right:6px">Esquema unifilar</b>
@@ -7620,7 +7624,7 @@ function cadAddDraw(list,d){ if(!list||!list.length)return; const lc=d.layerCol|
 /* ================= v47: atualizações (como no VR PDF) ================= */
 // A versão publicada está em levantacad/versao.json. «Ajuda › Procurar atualizações» compara-a com esta;
 // com «Atualizar automaticamente ao abrir», a app procura sozinha e atualiza-se antes de se começar a trabalhar.
-const LC_VERSAO="57", LC_URL="https://pedroumbelino.github.io/levantacad/";
+const LC_VERSAO="58", LC_URL="https://pedroumbelino.github.io/levantacad/";
 const UPD=(()=>{let o={}; try{o=JSON.parse(localStorage.getItem("lc_upd")||"{}")||{}}catch(e){} return Object.assign({auto:true,last:0},o)})();
 function updSave(){try{localStorage.setItem("lc_upd",JSON.stringify(UPD))}catch(e){}}
 const updLocal=()=>location.protocol==="file:";
@@ -7886,6 +7890,40 @@ function uAltHead(a){const H=[[a.nome||"Entrada 2",true]]; if(a.alim)H.push(["Al
   const last=L=>[...L].reverse().find(x=>uIsProt(x)), p1=last(e.host.devs.slice(0,i)), p2=last(a.devs);
   [[p1,a.nome1||"entrada 1"],[p2,a.nome||"entrada 2"]].forEach(([p,nm])=>{ if(p&&In>0&&uN(p.In)>In)W.push({msg:"Inversor de "+uF(In,0)+" A abaixo da proteção da entrada «"+nm+"» ("+uF(uN(p.In),0)+" A).",sel})});
   const cz=p2&&a.alim?uCableIz(a.alim,q.ph==="3F"):null; if(cz){const I=uN(p2.In); if(p2.t==="fus"?1.6*I>1.45*cz.Iz:I>cz.Iz)W.push({msg:"Entrada «"+(a.nome||"2")+"»: cabo "+a.alim+" (Iz ≈ "+uF(cz.Iz,1)+" A) não fica protegido por "+uF(I,1)+" A.",sel})}}); return W}}
+
+/* ================= v58: alinhar e deslocar no esquema unifilar ================= */
+// n.dx = desvio da coluna (mm), n.gb = descida do barramento, d.gy = descida do aparelho. As ligações saem do uLayout, por isso acompanham.
+function uGapY(d){return Math.max(0,+d.gy||0)}
+function uMoveInfo(){const r=uResolve(), L=UNI.L; if(!r||!L||(r.k!=="dev"&&r.k!=="node"&&r.k!=="par"))return null; const col=L.colX.find(c=>c.id===r.nid); if(!col)return null;
+ const leaf=!r.par&&!r.alt&&!r.n.kids, o={r,col,leaf,n:r.n}; if(r.k==="dev"){const y=L.devY.find(v=>v.id===r.nid&&v.i===r.i); o.y=y&&y.y; o.obj=r.n.devs[r.i]; o.key="gy"} else if(r.k==="node"&&r.n.kids){const y=L.busY.find(v=>v.id===r.nid); o.y=y&&y.y; o.obj=r.n; o.key="gb"} return o}
+function uMoveSet(obj,k,v){v=Math.round(v*10)/10; if(!v)delete obj[k]; else obj[k]=v}
+function uMoveClean(q){uMap(q).forEach(e=>{delete e.n.dx; delete e.n.gb; (e.n.devs||[]).forEach(d=>delete d.gy)})}
+{const _r=uRender; uRender=function(){const x=_r.apply(this,arguments), svg=uSvgEl(), L=UNI.L; if(!svg||!L)return x; const sr=uSelRect(), m=sr&&uMoveInfo(); let h="";
+ const g=UNI.gd; if(g){ if(g.x!=null)h+=`<line x1="${g.x}" y1="0" x2="${g.x}" y2="${L.H}" stroke="#2563eb" stroke-width=".35" stroke-dasharray="2 1.4"/>`; if(g.y!=null)h+=`<line x1="0" y1="${g.y}" x2="${L.W}" y2="${g.y}" stroke="#2563eb" stroke-width=".35" stroke-dasharray="2 1.4"/>`}
+ if(m&&!UNI.arm&&!UNI.drag){const R=Math.max(1.6,Math.min(4,11/((UNI.v&&UNI.v.s)||2))), gx=sr.bus?m.col.x:sr.x, gy=sr.bus?sr.y-R*.6:sr.y; const a=R*.62, t=R*.24, v=!m.leaf||m.key;
+  h+=`<g id="ugrip" style="cursor:move" transform="translate(${gx} ${gy})"><title>Arraste para deslocar (${v?"para os lados a coluna, para baixo só este elemento":"para a direita"}). Duplo clique repõe.</title><circle r="${R*1.7}" fill="transparent"/><circle r="${R}" fill="#2563eb"/><path d="M${-a} 0H${a}M${-a} 0l${t} ${-t}M${-a} 0l${t} ${t}M${a} 0l${-t} ${-t}M${a} 0l${-t} ${t}${v?`M0 ${-a}V${a}M0 ${-a}l${-t} ${t}M0 ${-a}l${t} ${t}M0 ${a}l${-t} ${-t}M0 ${a}l${t} ${-t}`:""}" stroke="#fff" stroke-width="${R*.16}" fill="none"/></g>`}
+ if(h)svg.insertAdjacentHTML("beforeend",h); return x}}
+function uMoveReset(m){uPush(); delete m.n.dx; if(m.obj)delete m.obj[m.key]; uDone()}
+{let last=0; window.addEventListener("pointerdown",ev=>{ if(!ev.target.closest||!ev.target.closest("#ugrip"))return; ev.preventDefault(); ev.stopPropagation(); const m=uMoveInfo(); if(!m)return;
+ const now=Date.now(); if(now-last<350){last=0; return uMoveReset(m)} last=now;
+ const L=UNI.L, p0=uPt(ev.clientX,ev.clientY), dx0=+m.n.dx||0, g0=m.obj?+m.obj[m.key]||0:0, cx0=ev.clientX, cy0=ev.clientY, pid=ev.pointerId;
+ const xs=[...new Set(L.colX.filter(c=>c.id!==m.r.nid).map(c=>c.x))], ys=[...new Set((m.key==="gb"?L.busY.filter(b=>b.id!==m.r.nid):L.devY.filter(d=>d.id!==m.r.nid)).map(v=>v.y))];
+ let ax=null, pushed=false; const near=(v,A)=>{let b=null; A.forEach(a=>{ if(Math.abs(a-v)<=Math.max(1,7/UNI.v.s)&&(b==null||Math.abs(a-v)<Math.abs(b-v)))b=a}); return b};
+ const mv=e=>{ if(e.pointerId!==pid)return; const px=e.clientX-cx0, py=e.clientY-cy0; if(!ax){ if(Math.hypot(px,py)<5)return; ax=Math.abs(px)>=Math.abs(py)||!m.obj||m.y==null?"x":"y"}
+  if(!pushed){uPush(); pushed=true} const p=uPt(e.clientX,e.clientY);
+  if(ax==="x"){const t=m.col.x+p[0]-p0[0], s=near(t,xs); uMoveSet(m.n,"dx",dx0+(s!=null?s:t)-m.col.x); if(m.leaf&&!(m.n.dx>0))delete m.n.dx; UNI.gd=s!=null?{x:s}:null}
+  else {const t=m.y+p[1]-p0[1], s=near(t,ys); uMoveSet(m.obj,m.key,Math.max(0,g0+(s!=null?s:t)-m.y)); UNI.gd=s!=null&&g0+s-m.y>=0?{y:s}:null}
+  uRender()};
+ const up=e=>{ if(e.pointerId!==pid)return; ["pointermove","pointerup","pointercancel"].forEach(k=>window.removeEventListener(k,k==="pointermove"?mv:up,true)); UNI.gd=null; if(pushed){last=0; const z=uMoveInfo(); if(z&&ax==="x"&&z.n.dx)uMoveSet(z.n,"dx",z.col.dx); uDone()}};
+ window.addEventListener("pointermove",mv,true); window.addEventListener("pointerup",up,true); window.addEventListener("pointercancel",up,true)},true)}
+// um aparelho que muda de sítio perde a descida que tinha
+{const _d=uDrop; uDrop=function(pl,slot){let d=null, g; if(pl&&pl.kind==="dev"&&slot){const e=uMap(uQ()).get(pl.nid); d=e&&e.n.devs[pl.i]; g=d&&d.gy} const r=_d.apply(this,arguments); if(d&&g){delete d.gy; uDone()} return r}}
+{const _p=uProps; uProps=function(){const r=_p.apply(this,arguments), box=$("uniprops"), q=uQ(); if(!box||!q)return r; const m=uMoveInfo(), e=uResolve();
+ if(m){const s=document.createElement("div"); s.id="uMv"; const o={dx:m.n.dx||"",g:m.obj&&m.obj[m.key]||""};
+  s.innerHTML="<h3>Posição no esquema</h3>"+uFields([["dx",m.leaf?"Afastar da esquerda (mm)":"Deslocar a coluna (mm)","num",null,"0"],...(m.obj?[["g",m.key==="gb"?"Descer o barramento (mm)":"Descer o aparelho (mm)","num",null,"0"]]:[])],o)+'<div class="small">Ou arraste a pega azul no esquema: encosta ao alinhamento das outras colunas e aparelhos. Duplo clique na pega repõe.</div>'+uBtns([["ubMv0","Repor a posição"]]);
+  const sum=box.querySelector("#unisum"), h3=sum&&sum.previousElementSibling; if(h3)h3.before(s); else box.appendChild(s);
+  s.querySelectorAll("[data-k]").forEach(i=>i.onchange=()=>{uPush(); const v=i.value.trim()===""?0:uN(i.value)||0; if(i.dataset.k==="dx")uMoveSet(m.n,"dx",m.leaf?Math.max(0,v):v); else uMoveSet(m.obj,m.key,Math.max(0,v)); uDone()}); uOn("ubMv0",()=>uMoveReset(m))}
+ if(!e||(e.k==="node"&&!e.p)){let any=false; uMap(q).forEach(x=>{ if(x.n.dx||x.n.gb||(x.n.devs||[]).some(d=>d.gy))any=true}); const a=box.querySelector("#ubPar"); if(any&&a){const b=document.createElement("button"); b.textContent="Repor todos os alinhamentos"; b.id="ubMvAll"; b.className=a.className; b.onclick=()=>{uPush(); uMoveClean(q); uDone()}; a.after(b)}} return r}}
 
 /* ================= Arranque ================= */
 </script>
