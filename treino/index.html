@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino</title>
+<meta name="theme-color" content="#ff5a36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Temporizador de treino com biblioteca de mais de cem exercícios de casa, rua, ginásio, halteres, elásticos e alongamentos, cada um com um boneco a exemplificar. Permite editar treinos, tempos de exercício e descanso e número de voltas, e corre o treino seguido com bips, voz, botão Continuar e o próximo exercício a aparecer nos últimos 3 segundos. No fim mostra o tempo e uma estimativa de calorias. Semelhante a uma app de treino intervalado ou HIIT timer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6ef,#1a1311);--ink:light-dark(#1c1410,#fbeee6);--mut:light-dark(#76604f,#bba396);--acc:#ff5a36;--rest:light-dark(#2f6fe0,#6c9cff);--card:light-dark(#ffffff,#271c19);--line:light-dark(#f0dccf,#3a2a25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;color:var(--ink);background:var(--card);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+.fig path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .p{stroke:currentColor;stroke-width:5}.fig .o{stroke:var(--mut);stroke-width:2.5}.fig .e{stroke:var(--rest);stroke-width:3;stroke-dasharray:6 4}.fig circle{fill:currentColor}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+.go{width:100%;background:var(--acc);color:#fff;font-weight:800;font-size:20px;min-height:60px;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home h1{font-size:44px;margin:6px 0 4px}
+.wl{display:grid;gap:10px;margin:16px 0}
+.wc{display:flex;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:16px;min-height:72px;width:100%}
+.wc[aria-pressed=true]{border:2px solid var(--acc)}
+.wc .fig{width:64px;flex:none;color:var(--acc)}
+.wc b{display:block;font-size:17px}.wc span{font-size:14px;color:var(--mut)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<main class="wrap" id="home">
+<h1>Treino</h1>
+<p class="mut" id="sum" style="margin:0"></p>
+<div class="wl" id="wlist"></div>
+<button class="go" id="start">Começar</button>
+<div class="three">
+<button id="toEdit">Editar treino</button>
+<button id="toLib">Biblioteca</button>
+<button id="newW">Novo treino</button>
+</div>
+<div class="row seg" style="margin-top:14px"><span class="mut">Voz:</span><button id="vOn">Ligada</button><button id="vOff">Desligada</button></div>
+</main>
+
+<style>
+#setup{padding-top:48px}
+#setup h1{font-size:40px;margin-bottom:10px}
+#setup label{display:block;margin:20px 0 6px;font-weight:800}
+#setup input{font-size:22px;min-height:56px}
+#sErr{color:var(--acc);font-weight:800;min-height:24px;margin:6px 0 10px}
+#sSkip{width:100%;margin-top:10px}
+</style>
+<main class="wrap hide" id="setup">
+<h1>Antes de começar</h1>
+<p class="mut" style="margin:0">O peso serve só para estimar as calorias. Fica guardado neste telemóvel e podes mudá-lo em Editar treino.</p>
+<label for="sKg">O teu peso (kg)</label>
+<input id="sKg" type="text" inputmode="decimal" autocomplete="off" placeholder="Por exemplo, 75">
+<p id="sErr" role="alert"></p>
+<button class="go" id="sOk">Guardar</button>
+<button id="sSkip">Agora não</button>
+</main>
+
+<style>
+#edit h2{font-size:30px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+label small{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+.sec{margin-top:22px}
+.sec h3{font-size:20px;margin-bottom:8px}
+.it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.it .fig{width:52px;color:var(--acc)}
+.it b{font-size:15px;display:block}
+.it .ins{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.it .btns{display:flex;gap:4px}
+.it .btns button{min-width:44px;padding:0}
+.add{width:100%;border-style:dashed;color:var(--acc);font-weight:800}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+<main class="wrap hide" id="edit">
+<div class="bar"><button id="edBack">Voltar</button><button id="edDel" class="mut">Apagar treino</button></div>
+<label><small>Nome do treino</small><input id="wName"></label>
+<div class="grid2">
+<label><small>Voltas do aquecimento</small><input id="wWr" type="number" min="1" max="5" inputmode="numeric"></label>
+<label><small>Voltas do circuito</small><input id="wR" type="number" min="1" max="10" inputmode="numeric"></label>
+<label><small>Descanso entre exercícios (s)</small><input id="wRest" type="number" min="0" max="300" step="5" inputmode="numeric"></label>
+<label><small>Descanso entre voltas (s)</small><input id="wRR" type="number" min="0" max="600" step="5" inputmode="numeric"></label>
+<label><small>O teu peso (kg), para as calorias</small><input id="wKg" type="number" min="30" max="250" inputmode="decimal"></label>
+</div>
+<div id="secs"></div>
+</main>
+
+<style>
+#lib h2{font-size:30px;margin:4px 0 10px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.lc{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:10px;border-radius:16px;min-height:0}
+.lc .fig{width:100%;color:var(--acc)}
+.lc b{font-size:15px;line-height:1.2}.lc span{font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
+.hi{font-style:normal;font-weight:800;color:var(--acc)}
+.addhint{background:var(--acc);color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:8px}
+</style>
+<main class="wrap hide" id="lib">
+<div class="bar"><button id="libBack">Voltar</button></div>
+<h2>Biblioteca</h2>
+<div class="addhint hide" id="addHint"></div>
+<input id="q" placeholder="Procurar exercício" aria-label="Procurar exercício">
+<div class="tabs" id="tabs" style="margin-top:10px"></div>
+<div class="lg" id="lgrid"></div>
+</main>
+
+<style>
+#run{display:none;min-height:100vh;flex-direction:column}
+#run.on{display:flex}
+.top{height:6px;background:var(--line)}.top i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.phase{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0;font-size:14px;color:var(--mut)}
+.phase b{color:var(--ink);font-size:15px}
+.stage{flex:1;display:grid;place-items:center;padding:8px 16px;text-align:center}
+.tag{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--acc);color:#fff;font-size:14px;font-weight:800}
+#run.rest .tag{background:var(--rest)}
+#name{font-size:clamp(30px,8vw,46px);margin:10px 0 4px}
+#goal{font-size:20px;color:var(--mut);margin:0}
+.ring{position:relative;width:min(58vw,240px);aspect-ratio:1;margin:14px auto 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+#run.rest .ring .fg{stroke:var(--rest)}
+#time{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(56px,17vw,84px);font-weight:800;font-variant-numeric:tabular-nums}
+#run.last #time{color:var(--acc)}
+.figwrap{position:relative;width:min(70vw,260px);margin:0 auto;border:3px solid transparent;border-radius:20px;padding:6px}
+#run.last .figwrap{border-color:var(--ink)}
+#figBox{color:var(--acc);width:100%;display:block}
+#run.rest #figBox{color:var(--rest)}
+#run.last #figBox{color:var(--ink)}
+#figTag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px}
+#tip{font-size:15px;color:var(--mut);max-width:34ch;margin:8px auto 0}
+.next{margin:0 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;gap:12px;align-items:center}
+.next .fig{width:64px;flex:none;color:var(--mut)}
+.next small{display:block;color:var(--mut);font-size:13px}.next b{font-size:17px}
+.ctl{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px;padding:14px 16px 20px}
+.ctl #pp{background:var(--ink);color:var(--bg);font-weight:800;border:0}
+.ctl #skip{background:var(--acc);color:#fff;font-weight:800;font-size:18px;border:0;min-height:56px}
+#run.rest .ctl #skip{background:var(--rest)}
+.lay{display:grid;gap:4px}
+@media(min-width:760px){.lay{grid-template-columns:1fr 1fr;align-items:center;gap:28px;max-width:900px}}
+</style>
+<section id="run" aria-live="polite">
+<div class="top"><i id="bar"></i></div>
+<div class="phase"><b id="blockL"></b><span id="stepL"></span></div>
+<div class="stage"><div class="lay">
+<div><span class="tag" id="tag"></span><h2 id="name"></h2><p id="goal"></p><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52"/></svg><div id="time">0</div></div></div>
+<div><div class="figwrap"><span id="figTag" class="hide">A seguir</span><svg class="fig" id="figBox" viewBox="0 0 200 130" aria-hidden="true"></svg></div><p id="tip"></p></div>
+</div></div>
+<div class="next" id="nextBox"><svg class="fig" id="nextFig" viewBox="0 0 200 130" aria-hidden="true"></svg><div><small>A seguir</small><b id="nextN"></b></div></div>
+<div class="ctl"><button id="prev">Anterior</button><button id="pp">Pausa</button><button id="skip">Continuar</button></div>
+</section>
+
+<style>
+#done{text-align:center;padding-top:50px}
+#done h1{font-size:46px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px}
+.st small{display:block;color:var(--mut);font-size:13px}.st b{font-size:28px}
+</style>
+<main class="wrap hide" id="done">
+<h1>Treino feito</h1>
+<div class="stats">
+<div class="st"><small>Tempo</small><b id="dT"></b></div>
+<div class="st"><small>Voltas</small><b id="dR"></b></div>
+<div class="st"><small>Calorias</small><b id="dK" style="color:var(--acc)"></b></div>
+</div>
+<p class="mut" id="dNote" style="font-size:14px;margin:0 0 24px"></p>
+<button class="go" id="again">Voltar ao início</button>
+</main>
+
+<script>
+{
+const F = {
+  marcha:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L96 118 M100 72 L120 74 L118 98 M100 44 L84 62 M100 44 L116 58"/>',
+  bracos:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L92 118 M100 72 L108 118 M100 42 L70 30 M100 42 L130 30"/><path class="o" d="M62 20 A12 12 0 1 1 64 40 M138 20 A12 12 0 1 0 136 40"/>',
+  ancas:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L90 118 M100 72 L110 118 M100 44 L84 58 L94 70 M100 44 L116 58 L106 70"/><path class="o" d="M76 76 A24 7 0 1 0 124 76"/>',
+  agCurto:'<circle cx="104" cy="32" r="9"/><path class="p" d="M90 76 L100 42 M90 76 L114 84 L110 118 M100 52 L130 56"/>',
+  jacks:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L76 118 M100 72 L124 118 M100 42 L72 14 M100 42 L128 14"/>',
+  agach:'<path class="o" d="M60 58 L60 92 L90 92 M62 92 L62 120 M88 92 L88 120"/><circle cx="108" cy="44" r="9"/><path class="p" d="M88 88 L102 54 M88 88 L118 88 L116 120 M102 62 L134 66"/>',
+  flex:'<path class="o" d="M140 80 L180 80 L180 120 M140 80 L140 120"/><circle cx="140" cy="62" r="9"/><path class="p" d="M30 118 L128 72 L124 90 L146 80"/>',
+  ponte:'<circle cx="28" cy="110" r="9"/><path class="p" d="M40 114 L100 86 L134 90 L142 120 M52 117 L80 117"/>',
+  bird:'<circle cx="44" cy="58" r="9"/><path class="p" d="M56 120 L56 72 L122 72 L122 120 L152 120 M56 72 L18 66 M122 72 L184 66"/>',
+  prancha:'<circle cx="42" cy="84" r="9"/><path class="p" d="M78 120 L52 120 L54 94 L150 114 L186 120"/>',
+  lunge:'<circle cx="100" cy="26" r="9"/><path class="p" d="M100 36 L100 74 L128 80 L128 120 M100 74 L88 112 L60 116 M100 46 L112 66 M100 46 L88 66"/>',
+  superman:'<circle cx="46" cy="94" r="9"/><path class="p" d="M58 102 L130 108 L178 92 M56 98 L22 82"/>',
+  calf:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L96 110 L100 116 M100 72 L104 110 L108 116 M100 44 L88 66 M100 44 L112 66"/><path class="o" d="M146 100 L146 60 M138 70 L146 60 L154 70"/>',
+  walk:'<circle cx="104" cy="22" r="9"/><path class="p" d="M102 32 L98 72 L120 118 M98 72 L82 118 M101 44 L118 64 M101 44 L84 62"/>',
+  run:'<circle cx="110" cy="24" r="9"/><path class="p" d="M106 34 L96 70 L126 88 L118 118 M96 70 L76 92 L58 86 M104 44 L124 56 L134 44 M104 44 L84 52 L78 66"/>',
+  stepup:'<path class="o" d="M110 90 L170 90 L170 120 M110 90 L110 120"/><circle cx="128" cy="20" r="9"/><path class="p" d="M126 30 L122 66 L140 72 L140 90 M122 66 L106 94 L100 120 M124 40 L110 58 M124 40 L138 58"/>',
+  dips:'<path class="o" d="M30 82 L90 82 M34 82 L34 120 M86 82 L86 120"/><circle cx="102" cy="42" r="9"/><path class="p" d="M98 54 L102 92 L150 92 L152 120 M98 54 L82 66 L88 82"/>',
+  invrow:'<path class="o" d="M20 52 L180 52 M24 52 L24 120 M176 52 L176 120"/><circle cx="124" cy="74" r="9"/><path class="p" d="M40 118 L110 80 L112 54"/>',
+  stairs:'<path class="o" d="M20 120 L60 120 L60 100 L100 100 L100 80 L140 80 L140 60 L180 60"/><circle cx="100" cy="20" r="9"/><path class="p" d="M98 30 L94 64 L118 68 L120 80 M94 64 L84 82 L80 100 M97 40 L110 58 M97 40 L84 56"/>',
+  legpress:'<path class="o" d="M30 118 L44 54 M150 28 L172 84"/><circle cx="52" cy="50" r="9"/><path class="p" d="M54 60 L68 100 L112 70 L158 56 M58 72 L78 96"/>',
+  latpull:'<path class="o" d="M50 22 L150 22 M100 4 L100 22 M70 98 L130 98"/><circle cx="96" cy="46" r="9"/><path class="p" d="M96 56 L96 94 L130 94 L130 120 M96 62 L78 42 L82 24 M96 62 L116 42 L114 24"/>',
+  dbpress:'<path class="o" d="M30 94 L170 94 M50 94 L50 120 M150 94 L150 120 M58 44 L82 44"/><circle cx="40" cy="82" r="9"/><path class="p" d="M52 86 L120 86 L140 104 L140 120 M70 86 L70 48"/>',
+  row:'<path class="o" d="M40 98 L90 98 M186 40 L186 120 M118 70 L186 70"/><circle cx="72" cy="44" r="9"/><path class="p" d="M72 54 L66 94 L142 88 M72 64 L96 74 L116 70"/>',
+  ohp:'<circle cx="100" cy="32" r="9"/><path class="p" d="M100 42 L100 80 L92 118 M100 80 L108 118 M100 52 L80 42 L80 14 M100 52 L120 42 L120 14"/><path class="o" d="M70 10 L90 10 M110 10 L130 10"/>',
+  treadmill:'<path class="o" d="M30 112 L170 112 L170 120 L30 120 Z M152 112 L170 50 L184 50"/><circle cx="96" cy="22" r="9"/><path class="p" d="M92 32 L84 66 L110 84 L104 110 M84 66 L66 88 L50 82 M90 42 L108 54 L116 42 M90 42 L72 50 L68 62"/>',
+  bike:'<path class="o" d="M70 118 L150 118 M100 118 L96 72 L80 66 L98 66 M110 118 L136 58 L148 50"/><circle cx="110" cy="26" r="9"/><path class="p" d="M90 62 L108 36 L140 50 M90 62 L118 84 L106 108"/>',
+  curl:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L120 56 M100 44 L90 68"/><path class="o" d="M114 48 L126 62"/>',
+  gemeos:'<path class="o" d="M172 14 L172 122"/><circle cx="148" cy="36" r="9"/><path class="p" d="M58 120 L108 80 L122 100 L124 120 M108 80 L140 46 M138 52 L168 50"/>',
+  frente:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L98 118 M100 72 L102 96 L118 70 M100 44 L116 66 M100 44 L84 64"/>',
+  tras:'<path class="o" d="M132 92 L182 92 L182 120 M132 92 L132 120"/><circle cx="112" cy="34" r="9"/><path class="p" d="M70 120 L80 74 L152 90 M80 74 L104 44 M102 50 L126 80"/>',
+  peito:'<path class="o" d="M142 8 L142 122"/><circle cx="90" cy="22" r="9"/><path class="p" d="M90 32 L90 72 L84 118 M90 72 L96 118 M90 44 L120 44 L138 28 M90 44 L74 64"/>',
+  pescoco:'<circle cx="100" cy="30" r="9"/><path class="p" d="M100 40 L100 80 L94 118 M100 80 L106 118 M100 50 L90 74 M100 50 L110 74"/><path class="o" d="M82 24 A18 14 0 1 1 118 24"/>',
+  ombros:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 42 L86 46 L84 72 M100 42 L114 46 L116 72"/><path class="o" d="M74 42 A10 10 0 1 1 80 54 M126 42 A10 10 0 1 0 120 54"/>',
+  legswing:'<path class="o" d="M60 14 L60 122"/><circle cx="96" cy="22" r="9"/><path class="p" d="M96 32 L96 72 L94 118 M96 72 L128 100 M96 44 L64 50 M96 44 L110 64"/><path class="o" d="M120 116 A40 40 0 0 0 142 84"/>',
+  highknees:'<circle cx="100" cy="20" r="9"/><path class="p" d="M100 30 L100 70 L98 118 M100 70 L126 70 L124 96 M100 42 L84 58 L92 40 M100 42 L116 56 L110 70"/>',
+  butt:'<circle cx="100" cy="20" r="9"/><path class="p" d="M100 30 L100 70 L98 118 M100 70 L102 96 L88 80 M100 42 L116 58 L110 40 M100 42 L84 56 L90 70"/>',
+  kneehug:'<circle cx="100" cy="20" r="9"/><path class="p" d="M100 30 L100 70 L98 118 M100 70 L122 56 L120 80 M100 42 L116 58 M100 42 L114 66"/>',
+  heeltouch:'<circle cx="96" cy="22" r="9"/><path class="p" d="M96 32 L98 72 L96 118 M98 72 L104 98 L84 92 M96 44 L84 74 L86 90 M96 44 L114 60"/>',
+  armopen:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L60 44 M100 44 L140 44"/><path class="o" d="M48 44 L36 44 M40 38 L34 44 L40 50 M152 44 L164 44 M160 38 L166 44 L160 50"/>',
+  ankles:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L98 118 M100 72 L118 90 L126 102 M100 44 L86 64 M100 44 L114 64"/><path class="o" d="M118 110 A10 8 0 1 0 136 100"/>',
+  trunkrot:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L88 118 M100 72 L112 118 M100 44 L72 50 M100 44 L128 38"/><path class="o" d="M62 62 A40 14 0 0 0 138 62"/>',
+  skaters:'<circle cx="90" cy="34" r="9"/><path class="p" d="M94 44 L104 80 L116 118 M104 80 L70 106 M96 52 L120 66 M96 52 L72 56"/><path class="o" d="M130 40 L160 40 M152 34 L160 40 L152 46"/>',
+  thoracic:'<circle cx="40" cy="104" r="9"/><path class="p" d="M52 106 L110 108 L130 90 L150 112 M60 106 L80 82 L72 60"/><path class="o" d="M60 50 A40 40 0 0 1 100 72"/>',
+  inchworm:'<circle cx="70" cy="80" r="9"/><path class="p" d="M76 88 L66 120 M76 88 L104 50 L134 120"/>',
+  squat:'<circle cx="110" cy="44" r="9"/><path class="p" d="M88 88 L104 54 M88 88 L118 90 L114 120 M104 62 L140 62"/>',
+  sumo:'<circle cx="100" cy="40" r="9"/><path class="p" d="M100 50 L100 84 L72 94 L66 120 M100 84 L128 94 L134 120 M100 58 L88 72 L100 78 L112 72 L100 58"/>',
+  wallsit:'<path class="o" d="M60 14 L60 122"/><circle cx="72" cy="40" r="9"/><path class="p" d="M66 50 L66 90 L104 90 L104 120 M68 60 L92 74"/>',
+  pushup:'<circle cx="156" cy="70" r="9"/><path class="p" d="M30 116 L144 78 L144 118"/>',
+  kneepush:'<circle cx="156" cy="70" r="9"/><path class="p" d="M52 100 L86 118 L144 78 L144 118"/>',
+  diamond:'<circle cx="156" cy="70" r="9"/><path class="p" d="M30 116 L144 78 L144 116"/><path class="o" d="M132 120 L144 110 L156 120"/>',
+  plank:'<circle cx="42" cy="82" r="9"/><path class="p" d="M78 120 L52 120 L54 92 L182 116"/>',
+  sideplank:'<circle cx="40" cy="70" r="9"/><path class="p" d="M50 80 L176 116 M54 82 L54 118 L74 118 M60 84 L64 40"/>',
+  sideplankK:'<circle cx="44" cy="70" r="9"/><path class="p" d="M54 80 L124 114 L154 100 M58 82 L58 118 L78 118"/>',
+  planktap:'<circle cx="156" cy="70" r="9"/><path class="p" d="M30 116 L144 78 L144 118 M144 78 L130 92 L146 84"/>',
+  plankreach:'<circle cx="146" cy="68" r="9"/><path class="p" d="M30 116 L134 78 L134 118 M134 78 L184 70"/>',
+  bulgarian:'<path class="o" d="M20 90 L60 90 M24 90 L24 120 M56 90 L56 120"/><circle cx="104" cy="28" r="9"/><path class="p" d="M104 38 L104 76 L132 84 L132 120 M104 76 L86 108 L56 90 M104 48 L116 68"/>',
+  climbers:'<circle cx="156" cy="70" r="9"/><path class="p" d="M30 116 L144 78 L144 118 M96 94 L122 102 L112 118"/>',
+  sglute:'<circle cx="28" cy="110" r="9"/><path class="p" d="M40 114 L100 86 L134 90 L142 120 M100 86 L160 64 M52 117 L80 117"/>',
+  deadbug:'<circle cx="34" cy="108" r="9"/><path class="p" d="M46 112 L110 112 L110 80 L140 80 M110 112 L170 104 M62 112 L62 64 M56 112 L22 96"/>',
+  crunch:'<circle cx="54" cy="86" r="9"/><path class="p" d="M62 96 L100 116 L128 86 L148 118 M64 92 L86 86"/>',
+  bicycle:'<circle cx="54" cy="86" r="9"/><path class="p" d="M62 96 L100 116 L120 84 L100 70 M100 116 L170 104 M60 90 L84 78"/>',
+  reverse:'<circle cx="34" cy="110" r="9"/><path class="p" d="M46 114 L104 110 L114 70 L144 66 M60 116 L90 116"/>',
+  legraise:'<circle cx="34" cy="110" r="9"/><path class="p" d="M46 114 L104 114 L156 58 M60 117 L90 117"/>',
+  scissor:'<circle cx="34" cy="110" r="9"/><path class="p" d="M46 114 L104 114 L170 80 M104 114 L172 102 M60 117 L90 117"/>',
+  calfS:'<path class="o" d="M70 30 L70 120"/><circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L98 110 L102 116 M100 72 L116 92 L106 104 M100 44 L72 54 M100 44 L112 66"/>',
+  supermanAlt:'<circle cx="46" cy="96" r="9"/><path class="p" d="M58 104 L130 110 L178 94 M130 110 L176 116 M56 100 L22 84 M60 106 L32 114"/>',
+  sideleg:'<circle cx="34" cy="104" r="9"/><path class="p" d="M46 110 L110 112 L170 112 M110 112 L164 80 M46 110 L40 86"/>',
+  sprint:'<circle cx="122" cy="26" r="9"/><path class="p" d="M116 36 L96 70 L132 82 L124 112 M96 70 L70 96 L48 92 M112 44 L136 58 L144 44 M112 44 L90 46 L80 60"/><path class="o" d="M20 40 L46 40 M14 54 L40 54"/>',
+  skip:'<circle cx="100" cy="18" r="9"/><path class="p" d="M100 28 L100 66 L104 110 M100 66 L128 66 L124 92 M100 40 L84 56 L92 36 M100 40 L116 54 L110 66"/><path class="o" d="M90 120 L118 120"/>',
+  walklunge:'<circle cx="100" cy="26" r="9"/><path class="p" d="M100 36 L100 74 L128 80 L128 120 M100 74 L88 112 L60 116 M100 46 L112 66 M100 46 L88 66"/><path class="o" d="M146 40 L176 40 M168 34 L176 40 L168 46"/>',
+  jumpsq:'<circle cx="100" cy="16" r="9"/><path class="p" d="M100 26 L100 66 L92 104 M100 66 L108 104 M100 36 L84 12 M100 36 L116 12"/><path class="o" d="M78 120 L122 120"/>',
+  burpee:'<circle cx="130" cy="66" r="9"/><path class="p" d="M120 74 L92 80 L118 96 L96 120 M120 74 L124 120"/><path class="o" d="M160 100 L160 60 M152 70 L160 60 L168 70"/>',
+  hill:'<path class="o" d="M10 124 L190 70"/><circle cx="104" cy="22" r="9"/><path class="p" d="M102 32 L96 72 L124 86 M96 72 L76 104 M100 44 L118 60 M100 44 L84 62"/>',
+  ruck:'<path class="o" d="M78 36 L92 36 L92 66 L78 66 Z"/><circle cx="104" cy="22" r="9"/><path class="p" d="M102 32 L98 72 L120 118 M98 72 L82 118 M101 44 L118 64 M101 44 L112 66"/>',
+  railpush:'<path class="o" d="M130 60 L190 60 M140 60 L140 120 M180 60 L180 120"/><circle cx="126" cy="44" r="9"/><path class="p" d="M40 118 L116 54 L136 60"/>',
+  rope:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L96 110 M100 72 L104 110 M100 44 L80 70 M100 44 L120 70"/><path class="o" d="M80 70 C60 140 140 140 120 70"/>',
+  benchplank:'<path class="o" d="M20 82 L80 82 M24 82 L24 120 M76 82 L76 120"/><circle cx="60" cy="52" r="9"/><path class="p" d="M44 82 L66 82 L68 64 L180 118"/>',
+  calfStep:'<path class="o" d="M60 104 L140 104 L140 120"/><circle cx="100" cy="18" r="9"/><path class="p" d="M100 28 L100 66 L96 98 L104 104 M100 66 L106 98 L112 104 M100 40 L88 62 M100 40 L112 62"/>',
+  shuffle:'<circle cx="100" cy="38" r="9"/><path class="p" d="M100 48 L100 82 L70 118 M100 82 L130 118 M100 58 L80 76 M100 58 L120 76"/><path class="o" d="M30 100 L50 100 M38 94 L30 100 L38 106 M150 100 L170 100 M162 94 L170 100 L162 106"/>',
+  facepull:'<path class="o" d="M184 20 L184 120 M184 46 L130 46"/><circle cx="96" cy="40" r="9"/><path class="p" d="M96 50 L96 88 L86 120 M96 88 L108 120 M96 58 L118 44 L128 46 M96 58 L112 52"/>',
+  triPush:'<path class="o" d="M150 10 L150 120 M150 20 L124 20 L124 70"/><circle cx="100" cy="24" r="9"/><path class="p" d="M100 34 L102 74 L96 118 M102 74 L108 118 M100 44 L112 64 L124 74"/>',
+  legcurl:'<path class="o" d="M30 100 L150 100 M40 100 L40 120 M140 100 L140 120"/><circle cx="40" cy="84" r="9"/><path class="p" d="M52 90 L120 92 L150 62 M60 92 L54 100"/>',
+  legext:'<path class="o" d="M50 96 L110 96 M60 96 L60 120 M54 96 L46 50"/><circle cx="66" cy="36" r="9"/><path class="p" d="M64 46 L66 92 L106 92 L150 80 M66 56 L84 84"/>',
+  abductor:'<path class="o" d="M60 90 L140 90 M100 90 L100 120"/><circle cx="100" cy="28" r="9"/><path class="p" d="M100 38 L100 86 L66 76 L56 108 M100 86 L134 76 L144 108 M100 50 L84 80 M100 50 L116 80"/>',
+  rower:'<path class="o" d="M20 118 L180 118 M160 118 L170 80"/><circle cx="74" cy="56" r="9"/><path class="p" d="M70 66 L64 104 L120 92 L150 112 M70 74 L100 84 L156 86"/>',
+  elliptical:'<path class="o" d="M40 118 L160 118 M150 118 L150 40"/><circle cx="96" cy="22" r="9"/><path class="p" d="M94 32 L92 70 L112 90 L120 104 M92 70 L76 94 L70 108 M94 42 L120 50 L146 40"/>',
+  rdl:'<circle cx="132" cy="50" r="9"/><path class="p" d="M122 56 L82 66 L84 118 M122 58 L126 92"/><path class="o" d="M118 94 L134 94"/>',
+  goblet:'<circle cx="110" cy="44" r="9"/><path class="p" d="M88 88 L104 54 M88 88 L118 90 L114 120 M104 62 L118 72"/><path class="o" d="M114 68 L126 78"/>',
+  dbrow:'<path class="o" d="M110 82 L180 82 M120 82 L120 120 M170 82 L170 120 M130 76 L146 76"/><circle cx="160" cy="44" r="9"/><path class="p" d="M150 52 L94 60 L88 120 M150 52 L164 82 M150 52 L128 48 L138 74"/>',
+  lateral:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L62 46 M100 44 L138 46"/><path class="o" d="M58 40 L58 52 M142 40 L142 52"/>',
+  front:'<circle cx="92" cy="22" r="9"/><path class="p" d="M92 32 L92 72 L88 118 M92 72 L98 118 M92 44 L134 44 M92 44 L94 72"/><path class="o" d="M138 38 L138 50"/>',
+  hammer:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L120 54 M100 44 L90 68"/><path class="o" d="M120 46 L120 62"/>',
+  bentrow:'<circle cx="134" cy="48" r="9"/><path class="p" d="M124 54 L84 66 L92 92 L86 120 M92 92 L100 120 M122 56 L112 62 L118 82"/><path class="o" d="M110 84 L126 84"/>',
+  dblunge:'<circle cx="100" cy="26" r="9"/><path class="p" d="M100 36 L100 74 L128 80 L128 120 M100 74 L88 112 L60 116 M100 46 L104 80"/><path class="o" d="M96 82 L112 82"/>',
+  ohext:'<circle cx="100" cy="30" r="9"/><path class="p" d="M100 40 L100 80 L94 118 M100 80 L106 118 M100 48 L110 12 L92 26"/><path class="o" d="M86 22 L98 32"/>',
+  pullover:'<path class="o" d="M60 100 L170 100 M70 100 L70 120 M160 100 L160 120 M34 52 L46 64"/><circle cx="60" cy="90" r="9"/><path class="p" d="M72 92 L130 92 L150 108 L150 120 M76 92 L40 58"/>',
+  bandrow:'<path class="o" d="M186 30 L186 120"/><circle cx="80" cy="40" r="9"/><path class="p" d="M80 50 L80 88 L72 120 M80 88 L90 120 M80 58 L104 70 L120 62"/><path class="e" d="M120 62 L186 70"/>',
+  bandfly:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L132 52 L148 40 M100 44 L68 52 L52 40"/><path class="e" d="M52 40 Q100 30 148 40"/>',
+  bandpress:'<circle cx="80" cy="30" r="9"/><path class="p" d="M80 40 L80 80 L74 118 M80 80 L88 118 M80 48 L130 50"/><path class="e" d="M130 50 Q100 70 74 50"/>',
+  bandtri:'<path class="o" d="M150 10 L150 120"/><circle cx="100" cy="24" r="9"/><path class="p" d="M100 34 L102 74 L96 118 M102 74 L108 118 M100 44 L112 64 L122 80"/><path class="e" d="M122 80 L150 20"/>',
+  bandcurl:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L120 54"/><path class="e" d="M120 54 L100 118"/>',
+  bandabd:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L96 118 M100 72 L136 108 M100 44 L84 66 M100 44 L116 66"/><path class="e" d="M98 100 L122 94"/>',
+  bandwalk:'<circle cx="100" cy="34" r="9"/><path class="p" d="M100 44 L100 80 L76 96 L70 118 M100 80 L124 96 L130 118 M100 54 L84 72 M100 54 L116 72"/><path class="e" d="M74 104 L126 104"/><path class="o" d="M150 70 L176 70 M168 64 L176 70 L168 76"/>',
+  bandkick:'<circle cx="44" cy="58" r="9"/><path class="p" d="M56 120 L56 72 L122 72 L122 120 M122 72 L170 60"/><path class="e" d="M122 118 L170 62"/>',
+  bandface:'<path class="o" d="M184 20 L184 120"/><circle cx="96" cy="40" r="9"/><path class="p" d="M96 50 L96 88 L86 120 M96 88 L108 120 M96 58 L118 44 L128 46"/><path class="e" d="M128 46 L184 48"/>',
+  pullapart:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L60 46 M100 44 L140 46"/><path class="e" d="M60 46 Q100 56 140 46"/>',
+  hipflex:'<circle cx="100" cy="24" r="9"/><path class="p" d="M100 34 L98 76 L130 80 L130 120 M98 76 L76 118 L40 118 M100 46 L114 76"/>',
+  butterfly:'<circle cx="100" cy="38" r="9"/><path class="p" d="M100 48 L100 96 L64 112 L96 118 M100 96 L136 112 L104 118 M100 60 L84 92 L96 116 M100 60 L116 92 L104 116"/>',
+  fig4:'<circle cx="30" cy="108" r="9"/><path class="p" d="M42 112 L100 112 L126 82 L130 112 M100 112 L116 80 L142 90 M54 112 L92 92"/>',
+  tristr:'<circle cx="100" cy="30" r="9"/><path class="p" d="M100 40 L100 80 L94 118 M100 80 L106 118 M100 48 L112 14 L96 36 M100 48 L86 18 L104 14"/>',
+  child:'<circle cx="74" cy="110" r="9"/><path class="p" d="M30 116 L86 104 L150 92 L124 116 L172 118"/>',
+  catcow:'<circle cx="44" cy="74" r="9"/><path class="p" d="M56 120 L56 80 Q90 50 122 80 L122 120 L152 120"/>',
+  cobra:'<circle cx="56" cy="54" r="9"/><path class="p" d="M58 66 L74 100 L120 116 L180 118 M64 74 L62 116"/>',
+  shoulderstr:'<circle cx="100" cy="22" r="9"/><path class="p" d="M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L60 48 M100 44 L84 54 L80 46"/>',
+  neckstr:'<circle cx="110" cy="26" r="9"/><path class="p" d="M100 36 L100 76 L94 118 M100 76 L106 118 M100 44 L124 22 M100 44 L84 70"/>',
+  agua:'<path class="o" d="M80 40 L120 40 L114 116 L86 116 Z"/><path class="p" d="M84 70 L116 70"/>'
+};
+const CATS = ['Aquecimento','Casa','Rua','Ginásio','Halteres','Elásticos','Alongamentos'];
+const L = [
+  {id:'marcha',n:'Marcha no lugar',c:'Aquecimento',m:3.5,t:60,tip:'Sobe os joelhos e mexe os braços.'},
+  {id:'bracos',n:'Rodar os braços (círculos)',c:'Aquecimento',m:2.5,t:30,tip:'Círculos grandes, metade para a frente, metade para trás.'},
+  {id:'ancas',n:'Rodar as ancas',c:'Aquecimento',m:2.5,t:30,tip:'Mãos na cintura, círculos lentos para os dois lados.'},
+  {id:'agCurto',n:'Agachamento curto',c:'Aquecimento',m:3,t:30,r:'10 lentas',tip:'Pés à largura dos ombros. Leva a anca ligeiramente para trás, dobra os joelhos e volta a subir, sem descer muito.'},
+  {id:'jacks',n:'Polichinelos',c:'Aquecimento',m:6,t:30,hi:'Faz sem saltar, abrindo uma perna de cada vez.',tip:'Ritmo calmo. Se for demais, faz sem saltar.'},
+  {id:'agach',n:'Agachamento à cadeira',c:'Casa',m:4,t:45,r:'10',tip:'Põe uma cadeira atrás de ti. Leva a anca para trás e desce até tocares ligeiramente no assento. Volta a levantar sem te deixares cair.'},
+  {id:'flex',n:'Flexões na bancada',c:'Casa',m:3.8,t:45,r:'8 a 10',tip:'Mãos na bancada à largura dos ombros. Corpo alinhado, dobra os cotovelos e aproxima o peito da bancada. Empurra para voltar.'},
+  {id:'ponte',n:'Ponte de glúteos',c:'Casa',m:3.5,t:45,r:'12',tip:'Empurra com os calcanhares e aguenta 2 s em cima.'},
+  {id:'bird',n:'Bird dog (braço e perna opostos)',c:'Casa',m:3,t:60,r:'8 de cada lado',tip:'De 4 apoios, estica o braço direito e a perna esquerda até ficarem alinhados com o tronco. Volta e troca de lado. Anca estável.'},
+  {id:'prancha',n:'Prancha nos antebraços, com joelhos',c:'Casa',m:3.5,t:20,tip:'Antebraços e joelhos no chão. Cabeça, tronco e anca alinhados, abdómen contraído. Não deixes a lombar afundar.'},
+  {id:'lunge',n:'Afundos',c:'Casa',m:4,t:45,r:'8 de cada perna',tip:'Em pé, dá um passo à frente. Dobra os dois joelhos, aproximando o joelho de trás do chão. Empurra com o pé da frente para voltar. Alterna as pernas.'},
+  {id:'superman',n:'Superman (extensão lombar no chão)',c:'Casa',m:3,t:30,r:'10',tip:'Deitado de barriga para baixo, braços esticados à frente. Levanta ligeiramente braços e pernas ao mesmo tempo, aguenta 2 s e desce. Não forces a lombar.'},
+  {id:'calf',n:'Elevação de gémeos',c:'Casa',m:3,t:40,r:'15',tip:'Sobe nas pontas dos pés, desce devagar.'},
+  {id:'walk',n:'Caminhada rápida',c:'Rua',m:4.3,t:120,tip:'Passo acelerado, deves conseguir falar mas não cantar.'},
+  {id:'run',n:'Corrida leve',c:'Rua',m:7,t:60,tip:'Muito devagar, passos curtos. Deves conseguir falar.'},
+  {id:'stepup',n:'Subir ao banco',c:'Rua',m:5,t:45,r:'10 de cada perna',tip:'Põe um pé num banco baixo e estável. Empurra com essa perna para subir completamente. Desce devagar e troca de perna.'},
+  {id:'dips',n:'Tríceps no banco',c:'Rua',m:3.8,t:40,r:'8',tip:'Mãos na borda do banco, atrás de ti. Anca perto do banco, dobra os cotovelos para baixar um pouco e empurra para subir. Não desças demasiado: pode doer nos ombros.'},
+  {id:'flexBanco',n:'Flexões no banco de jardim',c:'Rua',f:'flex',m:3.8,t:45,r:'8 a 10',tip:'Mãos na beira do banco, corpo direito.'},
+  {id:'invrow',n:'Remada na barra baixa',c:'Rua',m:4,t:45,r:'8',tip:'Fica por baixo de uma barra bem fixa e segura-a com as duas mãos. Corpo alinhado, puxa o peito em direção à barra e desce devagar.'},
+  {id:'stairs',n:'Subir escadas',c:'Rua',m:6,t:60,tip:'Degrau a degrau, ritmo constante.'},
+  {id:'jacksRua',n:'Polichinelos',c:'Rua',f:'jacks',m:6,t:30,hi:'Faz sem saltar, abrindo uma perna de cada vez.',tip:'Ritmo calmo. Se for demais, faz sem saltar.'},
+  {id:'bike',n:'Bicicleta estática',c:'Ginásio',m:5,t:300,tip:'Intensidade leve: deves conseguir falar. Resistência baixa, pedalada solta.'},
+  {id:'treadmill',n:'Passadeira',c:'Ginásio',m:4.5,t:300,tip:'Intensidade leve: caminhada rápida em que consegues falar. Podes pôr um pouco de inclinação.'},
+  {id:'legpress',n:'Prensa de pernas',c:'Ginásio',m:4,t:45,r:'12',tip:'Sentado com as costas no encosto, pés na plataforma à largura dos ombros. Dobra os joelhos para aproximar a plataforma e empurra para voltar, sem bloquear os joelhos.'},
+  {id:'dbpress',n:'Supino com halteres',c:'Ginásio',m:4,t:45,r:'10',tip:'Halteres leves, desce até ao peito com controlo.'},
+  {id:'latpull',n:'Puxada vertical na polia (barra à frente)',c:'Ginásio',m:4,t:45,r:'12',tip:'Segura a barra com as duas mãos e puxa-a à frente do corpo até à parte de cima do peito. Peito aberto, cotovelos para baixo. Nunca atrás da nuca.'},
+  {id:'row',n:'Remada sentado na máquina',c:'Ginásio',m:4,t:45,r:'12',tip:'Costas direitas e braços esticados à frente. Puxa a pega em direção ao abdómen, levando os cotovelos para trás. Volta devagar.'},
+  {id:'ohp',n:'Press de ombros',c:'Halteres',m:4,t:45,r:'10',tip:'Em pé, halteres à altura dos ombros. Empurra para cima até os braços ficarem quase esticados. Baixa devagar, sem arquear as costas.'},
+  {id:'curl',n:'Curl de bíceps',c:'Halteres',m:3.5,t:40,r:'12',tip:'Cotovelos colados ao corpo.'},
+  {id:'gemeos',n:'Alongamento dos gémeos',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Mãos na parede, uma perna à frente e outra atrás. Calcanhar de trás no chão e joelho esticado. Inclina o corpo à frente até sentires a barriga da perna. Troca de lado.'},
+  {id:'frente',n:'Alongamento da frente da coxa',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Em pé, apoiado numa parede se precisares. Dobra um joelho e puxa o pé em direção ao rabo, com os joelhos juntos. Troca de lado.'},
+  {id:'tras',n:'Alongamento da parte de trás da coxa',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Calcanhar num degrau baixo, perna esticada e ponta do pé para cima. Inclina o tronco à frente a partir da anca, costas direitas, até sentires a parte de trás da coxa.'},
+  {id:'peito',n:'Alongamento do peito na porta',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Antebraço apoiado na ombreira da porta, cotovelo à altura do ombro. Roda o corpo para o lado contrário até sentires o peito.'},
+  {id:'pescoco',n:'Mobilização do pescoço',c:'Aquecimento',m:2,t:30,tip:'Inclina suavemente a cabeça para a direita e para a esquerda. Movimentos pequenos, sem forçar nem fazer círculos completos.'},
+  {id:'ombros',n:'Rodar os ombros para trás',c:'Aquecimento',m:2.5,t:30,tip:'Ombros para trás em círculos grandes.'},
+  {id:'legswing',n:'Balanço de pernas',c:'Aquecimento',m:3,t:30,r:'10',s:1,tip:'Mão na parede, balança a perna para a frente e para trás.'},
+  {id:'highknees',n:'Joelhos altos no lugar',c:'Aquecimento',m:7,t:45,tip:'Joelhos à altura da anca, braços a acompanhar.'},
+  {id:'butt',n:'Calcanhares aos glúteos',c:'Aquecimento',m:6,t:30,tip:'Corrida no lugar a levar os calcanhares atrás.'},
+  {id:'kneehug',n:'Joelhos ao peito a andar',c:'Aquecimento',m:3.5,t:30,tip:'Puxa um joelho ao peito a cada passo.'},
+  {id:'heeltouch',n:'Toque no calcanhar atrás',c:'Aquecimento',m:3.5,t:30,tip:'Em pé, leva um pé atrás e toca no calcanhar com a mão do lado oposto. Alterna.'},
+  {id:'armopen',n:'Abrir e fechar os braços',c:'Aquecimento',m:2.5,t:30,tip:'Braços à altura dos ombros, abre e cruza à frente.'},
+  {id:'ankles',n:'Rodar os tornozelos',c:'Aquecimento',m:2,t:20,s:1,tip:'Sentado ou apoiado numa parede, levanta um pé e desenha círculos com a ponta do pé. Faz nos dois sentidos e troca de pé.'},
+  {id:'trunkrot',n:'Rotação de tronco',c:'Aquecimento',m:2.5,t:30,tip:'Em pé, pés afastados e anca virada para a frente. Roda devagar o tronco para cada lado, a acompanhar com os braços.'},
+  {id:'skaters',n:'Saltos laterais de um pé para o outro',c:'Aquecimento',m:6,t:30,hi:'Faz passos laterais sem saltar.',tip:'Salta de um pé para o outro, para os lados.'},
+  {id:'thoracic',n:'Rotação torácica, deitado de lado',c:'Aquecimento',m:2.5,t:40,r:'8 de cada lado',tip:'Deitado de lado, joelhos dobrados e braços esticados à frente. Abre o braço de cima para o outro lado, a seguir com o olhar, e volta.'},
+  {id:'inchworm',n:'Inchworm (mãos até à prancha e voltar)',c:'Aquecimento',m:4,t:45,r:'6',tip:'Em pé, dobra-te e põe as mãos no chão. Caminha com as mãos até à prancha e depois volta a caminhar com as mãos até aos pés.'},
+  {id:'squat',n:'Agachamento livre',c:'Casa',m:4.5,t:45,r:'12',tip:'Desce como se fosses sentar, peito para cima.'},
+  {id:'sumo',n:'Agachamento sumo (pés afastados)',c:'Casa',m:4.5,t:45,r:'12',tip:'Pés mais afastados do que os ombros, pontas ligeiramente para fora. Baixa a anca entre as pernas, joelhos alinhados com os pés. Volta a subir.'},
+  {id:'wallsit',n:'Agachamento na parede',c:'Casa',m:4,t:30,tip:'Encosta as costas à parede e desliza devagar para baixo até os joelhos ficarem dobrados. Pés bem apoiados, aguenta a posição.'},
+  {id:'pushup',n:'Flexões clássicas',c:'Casa',m:4.5,t:45,r:'8 a 12',tip:'Corpo direito, peito quase ao chão.'},
+  {id:'kneepush',n:'Flexões com joelhos',c:'Casa',m:3.8,t:45,r:'8',tip:'Joelhos no chão, corpo direito dos joelhos à cabeça.'},
+  {id:'diamond',n:'Flexões diamante (mãos juntas)',c:'Casa',m:4.5,t:40,r:'6',tip:'Mãos juntas debaixo do peito, polegares e indicadores a formar um diamante. Cotovelos junto ao corpo. Começa com os joelhos no chão se precisares.'},
+  {id:'chairdips',n:'Tríceps numa cadeira',c:'Casa',m:3.8,t:40,f:'dips',r:'8',tip:'Cadeira encostada à parede, mãos na borda atrás de ti. Anca perto da cadeira, desce um pouco e empurra para subir. Não desças demasiado.'},
+  {id:'plank',n:'Prancha nos antebraços',c:'Casa',m:4,t:30,tip:'Antebraços e pontas dos pés no chão, cotovelos por baixo dos ombros. Corpo em linha reta, abdómen contraído.'},
+  {id:'sideplank',n:'Prancha lateral no cotovelo',c:'Casa',m:3.8,t:20,s:1,tip:'Deitado de lado, cotovelo por baixo do ombro. Levanta a anca até o corpo ficar em linha reta.'},
+  {id:'sideplankK',n:'Prancha lateral no cotovelo, com joelhos',c:'Casa',m:3.3,t:15,s:1,tip:'Deitado de lado, cotovelo por baixo do ombro e joelhos dobrados. Levanta a anca, apoiado no antebraço e no joelho.'},
+  {id:'planktap',n:'Prancha com toque nos ombros',c:'Casa',m:4.5,t:30,tip:'Prancha com os braços esticados. Levanta uma mão de cada vez para tocar no ombro oposto. Evita rodar ou balançar a anca.'},
+  {id:'plankreach',n:'Prancha com braço à frente',c:'Casa',m:4.5,t:30,tip:'Prancha com os braços esticados. Levanta um braço e estica-o à frente. Volta e alterna, com a anca estável.'},
+  {id:'bulgarian',n:'Afundo búlgaro (pé de trás numa cadeira)',c:'Casa',m:5,t:45,r:'8 de cada perna',tip:'Põe o peito do pé de trás num banco ou cadeira estável. Pé da frente bem assente. Dobra o joelho da frente, baixa a anca e volta a subir. Troca de perna.'},
+  {id:'climbers',n:'Mountain climbers (joelhos ao peito em prancha)',c:'Casa',m:7,t:30,tip:'Prancha com os braços esticados. Leva os joelhos ao peito, alternando, com as mãos no chão e o tronco estável.'},
+  {id:'sglute',n:'Ponte de glúteos unilateral',c:'Casa',m:4,t:45,r:'8 de cada perna',tip:'Deitado de costas, um pé no chão e a outra perna levantada. Empurra o chão com o calcanhar e levanta a anca. Baixa com controlo e troca de perna.'},
+  {id:'deadbug',n:'Dead bug (deitado, braço e perna opostos)',c:'Casa',m:3.5,t:45,r:'8 de cada lado',tip:'Deitado de costas, braços para cima e joelhos dobrados a 90°. Estica um braço para trás e a perna oposta para a frente, com a lombar colada ao chão. Volta e troca.'},
+  {id:'crunch',n:'Abdominais (crunch)',c:'Casa',m:3.8,t:40,r:'15',tip:'Sobe só os ombros, sem puxar o pescoço.'},
+  {id:'bicycle',n:'Abdominais bicicleta',c:'Casa',m:4.5,t:40,r:'10 de cada lado',tip:'Cotovelo ao joelho oposto, devagar.'},
+  {id:'reverse',n:'Abdominais reversos (joelhos ao peito)',c:'Casa',m:3.8,t:40,r:'12',tip:'Deitado de costas, joelhos dobrados. Aproxima-os do peito e levanta ligeiramente a anca do chão. Volta devagar, sem balançar as pernas.'},
+  {id:'legraise',n:'Elevação de pernas deitado',c:'Casa',m:3.8,t:40,r:'10',tip:'Deitado de costas, pernas esticadas. Eleva-as e baixa devagar, sem deixar a lombar descolar do chão. Dobra os joelhos se precisares.'},
+  {id:'scissor',n:'Tesoura abdominal (pernas cruzadas no ar)',c:'Casa',m:4,t:30,tip:'Deitado de costas, lombar colada ao chão. Pernas esticadas um pouco acima do chão, cruza uma por cima da outra, alternando.'},
+  {id:'calfS',n:'Elevação de gémeos unilateral',c:'Casa',m:3.3,t:45,r:'10 de cada perna',tip:'Apoia a mão na parede.'},
+  {id:'supermanAlt',n:'Superman alternado (braço e perna opostos)',c:'Casa',m:3,t:40,r:'10 de cada lado',tip:'Deitado de barriga para baixo, braços esticados à frente. Levanta um braço e a perna oposta, aguenta 2 s e troca.'},
+  {id:'sideleg',n:'Elevação lateral da perna, deitado',c:'Casa',m:3,t:40,r:'10 de cada lado',tip:'Deitado de lado, cabeça apoiada no braço. Sobe a perna de cima esticada e desce devagar.'},
+  {id:'sprint',n:'Sprints curtos',c:'Rua',m:9,t:180,r:'6 x 15 s',hi:'Troca por caminhada rápida.',tip:'Acelera aos poucos durante 10 a 15 s e recupera a andar. Repete 6 vezes dentro do tempo. Não comeces à velocidade máxima.'},
+  {id:'skip',n:'Skipping (corrida de joelhos altos)',c:'Rua',m:7,t:30,hi:'Faz joelhos altos a andar.',tip:'Corrida curta e saltitada, a levar os joelhos à altura da anca e os braços a acompanhar.'},
+  {id:'walklunge',n:'Afundos a andar',c:'Rua',m:5,t:60,r:'10 de cada perna',tip:'Passo largo, joelho de trás perto do chão.'},
+  {id:'jumpsq',n:'Agachamento com salto',c:'Rua',m:7,t:40,r:'10',hi:'Faz agachamento livre, sem salto.',tip:'Desce até ao agachamento e salta na vertical. Aterra suave, com os joelhos ligeiramente dobrados, e prepara a seguinte.'},
+  {id:'burpee',n:'Burpees (salto opcional)',c:'Rua',m:8,t:45,r:'8',hi:'Faz sem salto e a passo, levando um pé de cada vez atrás.',tip:'Agacha-te e põe as mãos no chão. Leva os pés atrás até à prancha, volta com os pés junto às mãos e levanta-te. O salto final é opcional.'},
+  {id:'hill',n:'Caminhada em subida',c:'Rua',m:6,t:120,tip:'Passo curto e rápido na subida.'},
+  {id:'ruck',n:'Caminhada com mochila leve',c:'Rua',m:5,t:60,tip:'Mochila leve e bem ajustada, começa com 3 a 5 kg. Caminha com o tronco direito. Aumenta o tempo e o peso aos poucos.'},
+  {id:'railpush',n:'Flexões num muro',c:'Rua',m:3.5,t:40,r:'10',tip:'Mãos no muro à largura dos ombros. Corpo alinhado, dobra os cotovelos e aproxima o peito do muro. Empurra para voltar.'},
+  {id:'rope',n:'Saltar à corda',c:'Rua',m:10,t:30,hi:'Faz os saltos sem corda, ou marcha rápida no lugar.',tip:'Saltos baixos, nas pontas dos pés.'},
+  {id:'curbstep',n:'Subir e descer do passeio',c:'Rua',m:4,t:45,f:'stepup',r:'10 de cada perna',tip:'Passeio baixo, sobe e desce com controlo.'},
+  {id:'benchplank',n:'Prancha no banco',c:'Rua',m:3.5,t:20,tip:'Antebraços no banco, corpo em linha.'},
+  {id:'calfStep',n:'Gémeos no degrau',c:'Rua',m:3.3,t:45,r:'15',tip:'Calcanhares fora do degrau, sobe e desce devagar.'},
+  {id:'shuffle',n:'Deslocamento lateral',c:'Rua',m:6,t:30,tip:'Passos laterais rápidos, joelhos dobrados.'},
+  {id:'facepull',n:'Face pull na polia (corda até à testa)',c:'Ginásio',m:3.5,t:45,r:'15',tip:'Polia mais ou menos à altura da cara. Segura a corda e puxa em direção à testa, a afastar as mãos e com os cotovelos altos. Volta devagar.'},
+  {id:'triPush',n:'Tríceps na polia (empurrar para baixo)',c:'Ginásio',m:3.5,t:40,r:'12',tip:'Polia em cima. Cotovelos colados ao corpo, empurra a barra ou a corda para baixo até esticar os braços. Sobe devagar.'},
+  {id:'legcurl',n:'Flexão de pernas na máquina',c:'Ginásio',m:3.5,t:45,r:'12',tip:'Sentado ou deitado, conforme a máquina. Dobra os joelhos a levar os calcanhares em direção às nádegas. Volta devagar.'},
+  {id:'legext',n:'Extensão de pernas na máquina',c:'Ginásio',m:3.5,t:45,r:'12',tip:'Sentado na máquina, estica os joelhos até as pernas ficarem quase direitas. Volta devagar, sem deixar cair o peso.'},
+  {id:'abductor',n:'Abdução de ancas na máquina',c:'Ginásio',m:3.5,t:45,r:'15',tip:'Sentado com as costas apoiadas, afasta os joelhos contra a resistência da máquina. Fecha as pernas devagar.'},
+  {id:'rower',n:'Remo indoor',c:'Ginásio',m:7,t:300,tip:'Intensidade leve: deves conseguir falar. Empurra primeiro com as pernas, inclina um pouco o tronco atrás e puxa a pega ao abdómen. Para voltar, estica os braços, inclina o tronco à frente e só depois dobra os joelhos.'},
+  {id:'elliptical',n:'Elíptica',c:'Ginásio',m:5,t:300,tip:'Intensidade leve: deves conseguir falar. Resistência baixa, ritmo confortável.'},
+  {id:'rdl',n:'Peso morto romeno (inclinar com a anca)',c:'Halteres',m:4,t:45,r:'10',tip:'Halteres à frente das coxas, joelhos ligeiramente dobrados. Leva a anca atrás e inclina o tronco, costas direitas e halteres junto às pernas. Volta.'},
+  {id:'goblet',n:'Agachamento goblet (halter ao peito)',c:'Halteres',m:4.5,t:45,r:'10',tip:'Segura um halter na vertical junto ao peito. Desce como se fosses sentar, peito para cima, e volta a subir.'},
+  {id:'dbrow',n:'Remada unilateral apoiado no banco',c:'Halteres',m:4,t:45,r:'10 de cada braço',tip:'Mão e joelho no banco, puxa o halter à anca.'},
+  {id:'lateral',n:'Elevação lateral dos braços',c:'Halteres',m:3.5,t:40,r:'12',tip:'Sobe até à altura dos ombros, peso leve.'},
+  {id:'front',n:'Elevação frontal dos braços',c:'Halteres',m:3.5,t:40,r:'10',tip:'Braço esticado à frente até à altura do ombro.'},
+  {id:'hammer',n:'Curl martelo (palmas para dentro)',c:'Halteres',m:3.5,t:40,r:'12',tip:'Braços junto ao corpo, palmas viradas uma para a outra. Dobra os cotovelos e leva os halteres aos ombros. Baixa devagar.'},
+  {id:'bentrow',n:'Remada inclinada',c:'Halteres',m:4,t:45,r:'10',tip:'Tronco inclinado à frente, costas direitas e joelhos ligeiramente dobrados. Puxa os halteres à cintura, cotovelos para trás. Volta devagar.'},
+  {id:'dblunge',n:'Afundos com halteres',c:'Halteres',m:5,t:45,r:'8 de cada perna',tip:'Halteres ao lado do corpo, passo largo.'},
+  {id:'ohext',n:'Extensão de tríceps acima da cabeça',c:'Halteres',m:3.5,t:40,r:'12',tip:'Segura um halter com as duas mãos acima da cabeça. Dobra os cotovelos para o baixar atrás da cabeça e volta a esticar, cotovelos junto à cabeça.'},
+  {id:'pullover',n:'Pullover deitado no banco',c:'Halteres',m:3.5,t:40,r:'10',tip:'Deitado no banco, leva o halter atrás da cabeça com braços quase esticados.'},
+  {id:'bandrow',n:'Remada com elástico preso à frente',c:'Elásticos',m:3.5,t:45,r:'12',tip:'Prende o elástico à frente, à altura do peito. Braços esticados, puxa as pontas em direção ao tronco, cotovelos para trás. Volta devagar.'},
+  {id:'bandfly',n:'Aberturas de peito, elástico atrás das costas',c:'Elásticos',m:3.5,t:40,r:'12',tip:'Elástico atrás das costas, braços abertos e quase esticados. Junta as mãos à frente do peito, em arco, e volta devagar.'},
+  {id:'bandpress',n:'Press de peito, elástico atrás das costas',c:'Elásticos',m:3.5,t:40,r:'12',tip:'Elástico atrás das costas, à altura do peito, uma ponta em cada mão. Empurra os braços para a frente até quase esticarem. Volta devagar.'},
+  {id:'bandtri',n:'Tríceps com elástico preso em cima',c:'Elásticos',m:3.5,t:40,r:'12',tip:'Prende o elástico acima da cabeça, por exemplo numa porta. Cotovelos colados ao corpo, estica os braços para baixo e sobe devagar.'},
+  {id:'bandcurl',n:'Curl com elástico debaixo dos pés',c:'Elásticos',m:3.5,t:40,r:'12',tip:'Pisa o elástico e segura as pontas. Cotovelos junto ao corpo, dobra os braços a levar as mãos aos ombros. Volta devagar.'},
+  {id:'bandabd',n:'Abdução da perna, elástico nos tornozelos',c:'Elásticos',m:3.3,t:40,r:'12 de cada lado',tip:'Em pé, elástico à volta dos tornozelos e mão numa parede. Afasta uma perna para o lado, esticada, e volta devagar.'},
+  {id:'bandwalk',n:'Caminhada lateral com elástico',c:'Elásticos',m:4,t:30,tip:'Elástico à volta das pernas, acima dos joelhos. Joelhos ligeiramente dobrados, dá passos laterais sem deixar o elástico afrouxar.'},
+  {id:'bandkick',n:'Extensão de glúteos com elástico, de 4 apoios',c:'Elásticos',m:3.5,t:45,r:'12 de cada perna',tip:'De 4 apoios, elástico preso nas mãos e à volta de um pé. Empurra esse pé para trás e para cima, sem arquear as costas. Troca de perna.'},
+  {id:'bandface',n:'Face pull com elástico (puxar até à testa)',c:'Elásticos',m:3.5,t:40,r:'15',tip:'Prende o elástico à frente, à altura da cara. Puxa as pontas em direção à testa, cotovelos altos e mãos a afastar. Volta devagar.'},
+  {id:'pullapart',n:'Abrir o elástico à frente do peito',c:'Elásticos',m:3,t:30,r:'15',tip:'Braços esticados à frente, à altura do peito, uma ponta do elástico em cada mão. Abre os braços para os lados até o elástico tocar no peito. Volta devagar.'},
+  {id:'hipflex',n:'Alongamento do flexor da anca, ajoelhado',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Ajoelha-te com um joelho no chão e o outro pé à frente. Tronco direito, empurra suavemente a anca para a frente sem arquear as costas. Troca de lado.'},
+  {id:'butterfly',n:'Borboleta (sentado, plantas dos pés juntas)',c:'Alongamentos',m:2.3,t:45,tip:'Plantas dos pés juntas, joelhos para baixo.'},
+  {id:'fig4',n:'Glúteos, figura 4 (deitado)',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Deitado de costas, põe o tornozelo de uma perna sobre o joelho da outra. Segura a parte de trás da coxa de apoio e puxa-a suavemente ao peito. Troca de lado.'},
+  {id:'tristr',n:'Tríceps atrás da cabeça',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Puxa o cotovelo com a outra mão.'},
+  {id:'child',n:'Postura da criança (sentado nos calcanhares)',c:'Alongamentos',m:2.3,t:45,tip:'Sentado nos calcanhares, braços esticados à frente.'},
+  {id:'catcow',n:'Gato-vaca (arredondar e arquear as costas)',c:'Alongamentos',m:2.5,t:40,r:'8',tip:'De 4 apoios, arredonda e arqueia as costas devagar.'},
+  {id:'cobra',n:'Cobra (deitado, levantar o peito)',c:'Alongamentos',m:2.3,t:30,tip:'Deitado de barriga para baixo, mãos junto ao peito. Empurra suavemente o tronco para cima, a anca fica no chão. Não forces a lombar.'},
+  {id:'shoulderstr',n:'Ombros (braço cruzado)',c:'Alongamentos',m:2.3,t:30,s:1,tip:'Braço à frente do peito, puxa com a outra mão.'},
+  {id:'neckstr',n:'Alongamento do pescoço',c:'Alongamentos',m:2,t:20,s:1,tip:'Inclina a cabeça para o lado, a orelha em direção ao ombro, com ajuda leve da mão. Sem forçar. Troca de lado.'}
+];
+const ANIM = {
+  marcha:{p:'M100 32 L100 72 L96 118 M100 72 L104 96 L102 118 M100 44 L116 62 M100 44 L84 58',d:1.2},
+  bracos:{p:'M100 32 L100 72 L92 118 M100 72 L108 118 M100 42 L84 12 M100 42 L116 12',d:1.6},
+  ancas:{p:'M100 32 L108 72 L94 118 M108 72 L114 118 M100 44 L88 58 L100 70 M100 44 L120 58 L112 70',h:[96,22],d:2},
+  agCurto:{p:'M98 74 L100 38 M98 74 L106 96 L108 118 M100 48 L128 52',h:[101,28],d:2},
+  jacks:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 42 L88 70 M100 42 L112 70',d:1.2},
+  agach:{p:'M98 72 L100 38 M98 72 L102 96 L104 120 M100 46 L128 52',h:[101,28],d:2.4},
+  flex:{p:'M30 118 L116 50 L130 66 L146 80',h:[126,42],d:2},
+  ponte:{p:'M40 114 L96 112 L124 92 L140 120 M52 117 L80 117',d:2.2},
+  bird:{p:'M56 120 L56 72 L122 72 L122 120 L152 120 M56 72 L58 120 M122 72 L124 120',d:2.6},
+  prancha:{p:'M78 120 L52 120 L54 92 L150 110 L186 120',h:[42,82],d:2.5},
+  lunge:{p:'M100 24 L100 62 L118 92 L128 120 M100 62 L84 92 L62 118 M100 34 L112 54 M100 34 L88 54',h:[100,14],d:2.2},
+  superman:{p:'M58 104 L130 110 L180 110 M56 102 L20 104',h:[46,98],d:2.2},
+  calf:{p:'M100 38 L100 78 L96 112 L102 118 M100 78 L104 112 L110 118 M100 50 L88 72 M100 50 L112 72',h:[100,28],d:1.6},
+  walk:{p:'M102 32 L98 72 L82 118 M98 72 L120 118 M101 44 L84 62 M101 44 L118 64',d:1},
+  run:{p:'M106 34 L96 70 L80 94 L66 86 M96 70 L118 90 L114 118 M104 44 L86 54 L80 66 M104 44 L122 56 L132 44',d:.7},
+  stepup:{p:'M138 14 L138 54 L140 72 L140 90 M138 54 L150 72 L150 90 M138 24 L126 42 M138 24 L150 42',h:[138,6],d:2.4},
+  dips:{p:'M96 40 L100 74 L150 90 L152 120 M96 40 L90 62 L88 82',h:[100,28],d:2},
+  invrow:{p:'M40 118 L104 98 L112 54',h:[118,94],d:2},
+  stairs:{p:'M124 18 L120 52 L140 56 L140 60 M120 52 L118 68 L120 80 M123 28 L136 46 M123 28 L110 44',h:[126,8],d:1.6},
+  legpress:{p:'M54 60 L68 100 L100 58 L138 46 M58 72 L78 96',o:'M30 118 L44 54 M128 18 L150 74',d:2.2},
+  latpull:{p:'M96 56 L96 94 L130 94 L130 120 M96 62 L76 66 L80 44 M96 62 L116 66 L112 44',o:'M50 42 L150 42 M100 4 L100 42 M70 98 L130 98',d:2.4},
+  dbpress:{p:'M52 86 L120 86 L140 104 L140 120 M70 86 L70 70',o:'M30 94 L170 94 M50 94 L50 120 M150 94 L150 120 M58 66 L82 66',d:2.2},
+  row:{p:'M76 54 L66 94 L142 88 M76 64 L112 70 L136 70',o:'M40 98 L90 98 M186 40 L186 120 M138 70 L186 70',h:[78,44],d:2.2},
+  ohp:{p:'M100 42 L100 80 L92 118 M100 80 L108 118 M100 52 L78 60 L80 36 M100 52 L122 60 L120 36',o:'M70 32 L90 32 M110 32 L130 32',d:2.2},
+  treadmill:{p:'M92 32 L84 66 L70 90 L58 84 M84 66 L104 88 L100 110 M90 42 L74 52 L68 62 M90 42 L106 54 L114 42',d:.7},
+  bike:{p:'M90 62 L108 36 L140 50 M90 62 L110 70 L114 96',d:.9},
+  curl:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L106 94 M100 44 L90 68',o:'M100 90 L112 98',d:2},
+  gemeos:{p:'M58 120 L112 82 L124 102 L124 120 M112 82 L146 52 M144 58 L168 56',h:[154,42],d:3},
+  frente:{p:'M100 32 L100 72 L98 118 M100 72 L104 98 L114 74 M100 44 L112 70 M100 44 L84 64',d:3},
+  tras:{p:'M70 120 L80 74 L152 90 M80 74 L112 52 M110 58 L132 84',h:[122,44],d:3},
+  peito:{p:'M86 32 L86 72 L82 118 M86 72 L94 118 M86 44 L120 44 L138 28 M86 44 L70 64',h:[86,22],d:3},
+  pescoco:{p:'M100 40 L100 80 L94 118 M100 80 L106 118 M100 50 L90 74 M100 50 L110 74',h:[108,32],d:1.6},
+  ombros:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 38 L86 40 L84 66 M100 38 L114 40 L116 66',d:1.4},
+  legswing:{p:'M96 32 L96 72 L94 118 M96 72 L76 112 M96 44 L64 50 M96 44 L110 64',d:1.4},
+  highknees:{p:'M100 30 L100 70 L124 72 M100 70 L100 94 L98 118 M100 42 L116 58 L108 40 M100 42 L84 56 L90 70',d:.7},
+  butt:{p:'M100 30 L100 70 L98 118 M100 70 L100 94 L100 118 M100 42 L84 58 L90 40 M100 42 L116 56 L110 70',d:.8},
+  kneehug:{p:'M100 30 L100 70 L98 118 M100 70 L106 94 L104 118 M100 42 L112 66 M100 42 L90 68',d:1.6},
+  heeltouch:{p:'M96 32 L98 72 L96 118 M98 72 L102 96 L104 118 M96 44 L88 70 L92 88 M96 44 L114 60',d:1.2},
+  armopen:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L128 50 M100 44 L72 50',d:1.4},
+  ankles:{p:'M100 32 L100 72 L98 118 M100 72 L118 90 L130 96 M100 44 L86 64 M100 44 L114 64',d:1},
+  trunkrot:{p:'M100 32 L100 72 L88 118 M100 72 L112 118 M100 44 L72 38 M100 44 L128 50',d:1.6},
+  skaters:{p:'M106 44 L96 80 L84 118 M96 80 L130 106 M104 52 L80 66 M104 52 L128 56',h:[110,34],d:1.2},
+  thoracic:{p:'M52 106 L110 108 L130 90 L150 112 M60 106 L50 80 L30 70',d:2.4},
+  inchworm:{p:'M40 88 L32 120 M40 88 L86 100 L134 120',h:[30,80],d:3},
+  squat:{p:'M98 72 L100 38 M98 72 L106 96 L108 120 M100 46 L130 50',h:[102,28],d:2.2},
+  sumo:{p:'M100 36 L100 70 L80 96 L66 120 M100 70 L120 96 L134 120 M100 44 L88 58 L100 64 L112 58 L100 44',h:[100,26],d:2.2},
+  wallsit:{p:'M66 50 L66 90 L104 90 L104 120 M68 60 L92 76',d:2},
+  pushup:{p:'M30 116 L144 100 L144 118',h:[156,94],d:2},
+  kneepush:{p:'M52 100 L86 118 L144 100 L144 118',h:[156,94],d:2},
+  diamond:{p:'M30 116 L144 100 L144 116',h:[156,94],d:2},
+  plank:{p:'M78 120 L52 120 L54 90 L182 116',h:[42,80],d:2.5},
+  sideplank:{p:'M50 80 L176 116 M54 82 L54 118 L74 118 M60 84 L96 92',d:2.4},
+  sideplankK:{p:'M54 84 L124 116 L154 102 M58 86 L58 118 L78 118',h:[44,74],d:2},
+  planktap:{p:'M30 116 L144 78 L144 118 M144 78 L132 98 L134 118',d:1.4},
+  plankreach:{p:'M30 116 L134 78 L134 118 M134 78 L136 118',d:1.6},
+  bulgarian:{p:'M104 24 L104 62 L124 90 L132 120 M104 62 L80 84 L56 90 M104 34 L116 54',h:[104,14],d:2.4},
+  climbers:{p:'M30 116 L144 78 L144 118 M96 94 L66 106 L36 114',d:.8},
+  sglute:{p:'M40 114 L96 112 L124 92 L140 120 M96 112 L156 100 M52 117 L80 117',d:2.2},
+  deadbug:{p:'M46 112 L110 112 L110 80 L140 80 M110 112 L136 82 M62 112 L62 64 M56 112 L62 66',d:2.4},
+  crunch:{p:'M58 112 L100 116 L128 86 L148 118 M60 108 L84 104',h:[46,108],d:1.8},
+  bicycle:{p:'M62 96 L100 116 L170 104 L172 104 M100 116 L118 82 M60 90 L84 78',d:1.4},
+  reverse:{p:'M46 114 L104 114 L128 90 L156 96 M60 116 L90 116',d:1.8},
+  legraise:{p:'M46 114 L104 114 L176 108 M60 117 L90 117',d:2.2},
+  scissor:{p:'M46 114 L104 114 L172 102 M104 114 L170 80 M60 117 L90 117',d:1},
+  calfS:{p:'M100 38 L100 78 L98 112 L104 118 M100 78 L116 98 L106 110 M100 50 L72 58 M100 50 L112 72',h:[100,28],d:1.6},
+  supermanAlt:{p:'M58 104 L130 110 L178 116 M130 110 L176 94 M56 100 L22 114 M60 106 L32 84',d:1.8},
+  sideleg:{p:'M46 110 L110 112 L170 112 M110 112 L168 108 M46 110 L40 86',d:1.6},
+  sprint:{p:'M116 36 L96 70 L74 94 L52 90 M96 70 L128 84 L122 112 M112 44 L92 48 L82 60 M112 44 L134 58 L142 44',d:.5},
+  skip:{p:'M100 28 L100 66 L128 68 M100 66 L100 90 L102 112 M100 40 L116 56 L110 36 M100 40 L84 54 L90 66',h:[100,22],d:.8},
+  walklunge:{p:'M100 24 L100 62 L118 92 L128 120 M100 62 L84 92 L62 118 M100 34 L112 54 M100 34 L88 54',h:[100,14],d:2},
+  jumpsq:{p:'M100 52 L92 86 L96 120 M92 86 L110 120 M100 60 L120 66 M100 60 L118 74',h:[104,42],d:1.2},
+  burpee:{p:'M136 80 L92 92 L60 106 L30 118 M136 80 L136 120',h:[148,72],d:1.6},
+  hill:{p:'M102 32 L96 72 L76 104 M96 72 L124 86 M100 44 L84 62 M100 44 L118 60',d:1},
+  ruck:{p:'M102 32 L98 72 L82 118 M98 72 L120 118 M101 44 L112 66 M101 44 L118 64',d:1.1},
+  railpush:{p:'M40 118 L124 64 L136 60',h:[132,52],d:2},
+  rope:{p:'M100 26 L100 66 L96 104 M100 66 L104 104 M100 38 L80 64 M100 38 L120 64',o:'M80 64 C60 -10 140 -10 120 64',h:[100,16],d:.7},
+  benchplank:{p:'M44 82 L66 82 L68 62 L180 118',d:2.5},
+  calfStep:{p:'M100 34 L100 72 L96 102 L102 110 M100 72 L106 102 L110 110 M100 46 L88 68 M100 46 L112 68',h:[100,24],d:1.6},
+  shuffle:{p:'M110 48 L110 82 L96 118 M110 82 L124 118 M110 58 L90 76 M110 58 L130 76',h:[110,38],d:.8},
+  facepull:{p:'M96 50 L96 88 L86 120 M96 88 L108 120 M96 58 L130 52 L156 48 M96 58 L134 56',o:'M184 20 L184 120 M184 46 L156 46',d:2.2},
+  triPush:{p:'M100 34 L102 74 L96 118 M102 74 L108 118 M100 44 L112 64 L114 90',o:'M150 10 L150 120 M150 20 L124 20 L114 86',d:2},
+  legcurl:{p:'M52 90 L120 92 L170 94 M60 92 L54 100',d:2},
+  legext:{p:'M64 46 L66 92 L106 92 L110 120 M66 56 L84 84',d:2},
+  abductor:{p:'M100 38 L100 86 L84 76 L90 110 M100 86 L116 76 L110 110 M100 50 L84 80 M100 50 L116 80',d:2},
+  rower:{p:'M52 68 L80 106 L130 104 L156 112 M52 76 L70 84 L84 82',h:[46,58],d:1.6},
+  elliptical:{p:'M94 32 L92 70 L80 92 L74 106 M92 70 L108 92 L118 104 M94 42 L116 54 L140 48',d:1},
+  rdl:{p:'M88 26 L84 66 L86 118 M88 30 L92 70',o:'M84 72 L100 72',h:[90,16],d:2.4},
+  goblet:{p:'M98 72 L100 38 M98 72 L106 96 L108 120 M100 46 L114 56',o:'M110 52 L122 62',h:[102,28],d:2.2},
+  dbrow:{p:'M150 52 L94 60 L88 120 M150 52 L164 82 M150 52 L148 72 L148 94',o:'M110 82 L180 82 M120 82 L120 120 M170 82 L170 120 M140 96 L156 96',d:2},
+  lateral:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L88 72 M100 44 L112 72',o:'M82 70 L94 76 M106 76 L118 70',d:2},
+  front:{p:'M92 32 L92 72 L88 118 M92 72 L98 118 M92 44 L96 74 M92 44 L94 72',o:'M90 76 L102 78',d:2},
+  hammer:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L106 94 M100 44 L90 68',o:'M106 86 L106 102',d:2},
+  bentrow:{p:'M124 54 L84 66 L92 92 L86 120 M92 92 L100 120 M122 56 L124 76 L126 94',o:'M118 96 L134 96',d:2},
+  dblunge:{p:'M100 24 L100 62 L118 92 L128 120 M100 62 L84 92 L62 118 M100 34 L104 68',o:'M96 70 L112 70',h:[100,14],d:2.2},
+  ohext:{p:'M100 40 L100 80 L94 118 M100 80 L106 118 M100 48 L110 12 L114 2',o:'M108 0 L120 4',d:2},
+  pullover:{p:'M72 92 L130 92 L150 108 L150 120 M76 92 L84 50',o:'M60 100 L170 100 M70 100 L70 120 M160 100 L160 120 M78 46 L90 46',d:2.4},
+  bandrow:{p:'M80 50 L80 88 L72 120 M80 88 L90 120 M80 58 L120 64 L146 64',e:'M146 64 L186 70',d:2},
+  bandfly:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L116 58 L106 56 M100 44 L84 58 L94 56',e:'M94 56 Q100 30 106 56',d:2},
+  bandpress:{p:'M80 40 L80 80 L74 118 M80 80 L88 118 M80 48 L96 56',e:'M96 56 Q90 64 74 50',d:2},
+  bandtri:{p:'M100 34 L102 74 L96 118 M102 74 L108 118 M100 44 L112 64 L124 50',e:'M124 50 L150 20',d:2},
+  bandcurl:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L104 70 L108 94',e:'M108 94 L100 118',d:2},
+  bandabd:{p:'M100 32 L100 72 L96 118 M100 72 L108 118 M100 44 L84 66 M100 44 L116 66',e:'M98 104 L104 104',d:1.8},
+  bandwalk:{p:'M112 44 L112 80 L98 96 L96 118 M112 80 L124 96 L126 118 M112 54 L96 72 M112 54 L128 72',e:'M97 104 L125 104',h:[112,34],d:1},
+  bandkick:{p:'M56 120 L56 72 L122 72 L122 120 M122 72 L124 118',e:'M122 118 L124 116',d:1.8},
+  bandface:{p:'M96 50 L96 88 L86 120 M96 88 L108 120 M96 58 L130 52 L156 48',e:'M156 48 L184 48',d:2.2},
+  pullapart:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L90 50 M100 44 L110 50',e:'M90 50 Q100 54 110 50',d:1.6},
+  hipflex:{p:'M106 34 L104 78 L132 84 L130 120 M104 78 L78 118 L40 118 M106 46 L118 78',h:[106,24],d:3},
+  butterfly:{p:'M100 48 L100 96 L68 100 L96 118 M100 96 L132 100 L104 118 M100 60 L84 92 L96 116 M100 60 L116 92 L104 116',d:1.4},
+  fig4:{p:'M42 112 L100 112 L116 74 L122 104 M100 112 L108 72 L134 80 M54 112 L88 84',d:3},
+  tristr:{p:'M100 40 L100 80 L94 118 M100 80 L106 118 M100 48 L114 14 L94 38 M100 48 L84 18 L106 16',d:3},
+  child:{p:'M40 104 L96 90 L150 92 L124 116 L172 118',h:[82,94],d:3},
+  catcow:{p:'M56 120 L56 80 Q90 104 122 80 L122 120 L152 120',h:[44,66],d:2.6},
+  cobra:{p:'M52 106 L80 112 L120 116 L180 118 M58 108 L60 116',h:[40,104],d:2.6},
+  shoulderstr:{p:'M100 32 L100 72 L94 118 M100 72 L106 118 M100 44 L64 52 M100 44 L82 56 L76 50',d:3},
+  neckstr:{p:'M100 36 L100 76 L94 118 M100 76 L106 118 M100 44 L114 30 M100 44 L84 70',h:[100,24],d:3}
+};
+const SP = d => 'dur="' + d + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"';
+function animFig(k){
+  let s = F[k] || ''; const a = ANIM[k]; if (!a) return s;
+  const sp = SP(a.d);
+  const rep = (c, B) => { s = s.replace(new RegExp('<path class="' + c + '" d="([^"]+)"/>'), (m, A) => '<path class="' + c + '" d="' + A + '"><animate attributeName="d" values="' + A + ';' + B + ';' + A + '" ' + sp + '/></path>'); };
+  if (a.p) rep('p', a.p); if (a.o) rep('o', a.o); if (a.e) rep('e', a.e);
+  if (a.h) s = s.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="9"\/>/, (m, x, y) => '<circle cx="' + x + '" cy="' + y + '" r="9"><animate attributeName="cx" values="' + x + ';' + a.h[0] + ';' + x + '" ' + sp + '/><animate attributeName="cy" values="' + y + ';' + a.h[1] + ';' + y + '" ' + sp + '/></circle>');
+  return s;
+}
+const RM = () => document.documentElement.hasAttribute('data-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => { if (RM()) document.querySelectorAll('svg.fig').forEach(v => { try { v.pauseAnimations(); } catch (e) {} }); };
+const LB = Object.fromEntries(L.map(x => [x.id, x]));
+const figOf = id => animFig((LB[id] && (LB[id].f || LB[id].id)) || id);
+const it = (id, t, r) => ({id, t: t ?? LB[id].t, r: r ?? (LB[id].r || '')});
+const COOL = () => ['gemeos','frente','tras','peito'].map(i => it(i));
+const PRESETS = () => [
+  {name:'Casa iniciante',wr:2,rounds:2,rest:30,rr:90,warm:['marcha','bracos','ancas','agCurto'].map(i => it(i)),main:['agach','flex','ponte','bird','prancha'].map(i => it(i)),cool:COOL()},
+  {name:'Rua iniciante',wr:1,rounds:2,rest:30,rr:90,warm:[it('walk',180),it('bracos'),it('ancas')],main:['stepup','flexBanco','invrow','dips',].map(i => it(i)).concat([it('walk',90)]),cool:COOL()},
+  {name:'Ginásio iniciante',wr:1,rounds:2,rest:60,rr:120,warm:[it('bike',300),it('bracos'),it('ancas')],main:['legpress','dbpress','latpull','row','ohp'].map(i => it(i)),cool:COOL()}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const repTxt = (r, long) => /^\d+( a \d+)?$/.test(String(r).trim()) ? r + (long ? ' repetições' : ' rep.') : r;
+const fmt = s => s >= 60 ? Math.floor(s/60) + ':' + String(Math.round(s)%60).padStart(2,'0') : String(Math.round(s));
+
+let D = {ws: PRESETS(), cur: 0, kg: null, asked: false, voice: true};
+try { const s = JSON.parse(localStorage.getItem('tr2') || 'null'); if (s && Array.isArray(s.ws) && s.ws.length) D = Object.assign(D, s); } catch (e) {}
+const save = () => { try { localStorage.setItem('tr2', JSON.stringify(D)); } catch (e) {} };
+const W = () => D.ws[D.cur] || D.ws[0];
+
+function build(w){
+  const s = [];
+  const work = (x, b, extra) => { const l = LB[x.id]; if (!l) return; if (l.s) { s.push(Object.assign({k:'work',id:x.id,d:+x.t||30,r2:x.r,b,side:'direita'},extra)); s.push(Object.assign({k:'work',id:x.id,d:+x.t||30,r2:x.r,b,side:'esquerda'},extra)); } else s.push(Object.assign({k:'work',id:x.id,d:+x.t||30,r2:x.r,b},extra)); };
+  if (w.warm.length) {
+    s.push({k:'prep',b:'Aquecimento',d:10,n:'Prepara-te',tip:'Aquecimento a seguir, sem descanso.',f:'marcha'});
+    for (let r = 1; r <= (w.wr||1); r++) w.warm.forEach(x => work(x, 'Aquecimento', {rn:r,R:w.wr||1}));
+  }
+  if (w.main.length) {
+    s.push({k:'rest',b:'Circuito',d:30,n:'Bebe água',tip:'O circuito começa a seguir.',f:'agua'});
+    for (let r = 1; r <= w.rounds; r++) w.main.forEach((x,j) => {
+      work(x, 'Circuito', {rn:r,R:w.rounds});
+      const last = j === w.main.length - 1;
+      if (!last) { if (+w.rest > 0) s.push({k:'rest',d:+w.rest,b:'Circuito',rn:r,R:w.rounds,n:'Descanso'}); }
+      else if (r < w.rounds) { if (+w.rr > 0) s.push({k:'rest',d:+w.rr,b:'Circuito',rn:r,R:w.rounds,n:'Fim da volta ' + r,tip:'Respira fundo e bebe água.'}); }
+    });
+  }
+  if (w.cool.length) {
+    s.push({k:'rest',b:'Alongamentos',d:20,n:'Alongamentos',tip:'Agora alongamentos, com calma.'});
+    w.cool.forEach(x => work(x, 'Alongamentos'));
+  }
+  return s;
+}
+const total = w => build(w).reduce((a,x) => a + x.d, 0);
+const views = ['setup','home','edit','lib','done'];
+let view = 'home';
+function show(v){ view = v; views.forEach(x => $(x).classList.toggle('hide', x !== v)); $('run').classList.toggle('on', v === 'run'); window.scrollTo(0,0); }
+
+function home(){
+  const w = W();
+  $('sum').textContent = w.name + ', cerca de ' + Math.round(total(w)/60) + ' minutos.';
+  $('wlist').innerHTML = D.ws.map((x,i) => {
+    const f = x.main[0] ? figOf(x.main[0].id) : F.marcha;
+    return '<button class="wc" data-i="'+i+'" aria-pressed="'+(i===D.cur)+'"><svg class="fig" viewBox="0 0 200 130" aria-hidden="true">'+f+'</svg><div><b>'+esc(x.name)+'</b><span>'+x.main.length+' exercícios, '+x.rounds+' voltas, cerca de '+Math.round(total(x)/60)+' min</span></div></button>';
+  }).join('');
+  $('vOn').setAttribute('aria-pressed', D.voice); $('vOff').setAttribute('aria-pressed', !D.voice);
+  still();
+}
+$('wlist').addEventListener('click', e => { const b = e.target.closest('.wc'); if (!b) return; D.cur = +b.dataset.i; save(); home(); });
+$('vOn').onclick = () => { D.voice = true; save(); home(); };
+$('vOff').onclick = () => { D.voice = false; save(); home(); };
+$('toEdit').onclick = () => { edit(); show('edit'); };
+$('newW').onclick = () => { D.ws.push({name:'Novo treino',wr:1,rounds:2,rest:30,rr:90,warm:[it('marcha'),it('bracos')],main:[],cool:COOL()}); D.cur = D.ws.length - 1; save(); edit(); show('edit'); };
+$('toLib').onclick = () => { addTo = null; lib(); show('lib'); };
+
+const SECS = [['warm','Aquecimento'],['main','Circuito'],['cool','Alongamentos']];
+function edit(){
+  const w = W();
+  $('wName').value = w.name; $('wWr').value = w.wr; $('wR').value = w.rounds; $('wRest').value = w.rest; $('wRR').value = w.rr; $('wKg').value = D.kg || '';
+  $('edDel').classList.toggle('hide', D.ws.length < 2);
+  $('secs').innerHTML = SECS.map(([k,t]) => '<div class="sec"><h3>'+t+'</h3>' + w[k].map((x,j) => {
+    const l = LB[x.id] || {n:x.id};
+    return '<div class="it"><svg class="fig" viewBox="0 0 200 130" aria-hidden="true">'+figOf(x.id)+'</svg><div><b>'+esc(l.n)+'</b><span class="mut" style="font-size:13px">'+(l.s?'cada lado':'')+'</span></div><div class="btns"><button data-a="up" data-k="'+k+'" data-j="'+j+'" aria-label="Subir">↑</button><button data-a="dn" data-k="'+k+'" data-j="'+j+'" aria-label="Descer">↓</button><button data-a="rm" data-k="'+k+'" data-j="'+j+'" aria-label="Remover">✕</button></div><div class="ins"><label><small>Tempo (s)</small><input type="number" min="5" max="1800" step="5" inputmode="numeric" data-f="t" data-k="'+k+'" data-j="'+j+'" value="'+esc(x.t)+'"></label><label><small>Repetições</small><input data-f="r" data-k="'+k+'" data-j="'+j+'" placeholder="só tempo" value="'+esc(x.r||'')+'"></label></div></div>';
+  }).join('') + '<button class="add" data-add="'+k+'">+ Adicionar exercício</button></div>').join('');
+  still();
+}
+const parseKg = t => { const v = parseFloat(String(t).replace(',', '.')); return v >= 30 && v <= 250 ? v : null; };
+const num = (v, d, lo, hi) => { v = parseFloat(v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
+$('edit').addEventListener('input', e => {
+  const w = W(), t = e.target;
+  if (t.id === 'wName') w.name = t.value || 'Treino';
+  else if (t.id === 'wWr') w.wr = num(t.value, 1, 1, 5);
+  else if (t.id === 'wR') w.rounds = num(t.value, 2, 1, 10);
+  else if (t.id === 'wRest') w.rest = num(t.value, 30, 0, 300);
+  else if (t.id === 'wRR') w.rr = num(t.value, 90, 0, 600);
+  else if (t.id === 'wKg') { const v = parseKg(t.value); if (v || !t.value) D.kg = v; }
+  else if (t.dataset.f) { const x = w[t.dataset.k][+t.dataset.j]; if (t.dataset.f === 't') x.t = num(t.value, 30, 5, 1800); else x.r = t.value; }
+  save();
+});
+$('edit').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const w = W();
+  if (b.dataset.add) { addTo = b.dataset.add; libCat = addTo === 'warm' ? 'Aquecimento' : addTo === 'cool' ? 'Alongamentos' : (w.main[0] && LB[w.main[0].id] ? LB[w.main[0].id].c : 'Casa'); lib(); show('lib'); return; }
+  if (!b.dataset.a) return;
+  const a = w[b.dataset.k], j = +b.dataset.j;
+  if (b.dataset.a === 'rm') a.splice(j, 1);
+  if (b.dataset.a === 'up' && j > 0) [a[j-1], a[j]] = [a[j], a[j-1]];
+  if (b.dataset.a === 'dn' && j < a.length - 1) [a[j+1], a[j]] = [a[j], a[j+1]];
+  save(); edit();
+});
+$('sOk').onclick = () => {
+  const v = parseKg($('sKg').value);
+  if (!v) { $('sErr').textContent = 'Escreve um peso entre 30 e 250 kg.'; return; }
+  D.kg = v; D.asked = true; save(); home(); show('home');
+};
+$('sSkip').onclick = () => { D.asked = true; save(); home(); show('home'); };
+$('sKg').addEventListener('input', () => { $('sErr').textContent = ''; });
+$('sKg').addEventListener('keydown', e => { if (e.key === 'Enter') $('sOk').click(); });
+$('edBack').onclick = () => { home(); show('home'); };
+let delArm = 0;
+$('edDel').onclick = () => {
+  if (Date.now() - delArm > 3000) { delArm = Date.now(); $('edDel').textContent = 'Carrega outra vez para apagar'; setTimeout(() => $('edDel').textContent = 'Apagar treino', 3000); return; }
+  D.ws.splice(D.cur, 1); D.cur = 0; save(); home(); show('home');
+};
+
+let addTo = null, libCat = 'Casa';
+function lib(){
+  const q = $('q').value.trim().toLowerCase();
+  $('addHint').classList.toggle('hide', !addTo);
+  if (addTo) $('addHint').textContent = 'Toca num exercício para o juntar a: ' + Object.fromEntries(SECS)[addTo];
+  $('tabs').innerHTML = CATS.map(c => '<button data-c="'+c+'" aria-pressed="'+(c===libCat && !q)+'">'+c+'</button>').join('');
+  const list = L.filter(x => q ? x.n.toLowerCase().includes(q) : x.c === libCat);
+  $('lgrid').innerHTML = list.map(x => '<button class="lc" data-id="'+x.id+'"><svg class="fig" viewBox="0 0 200 130" aria-hidden="true">'+figOf(x.id)+'</svg><b>'+esc(x.n)+'</b><span>'+(x.hi ? '<em class="hi">Alta intensidade</em> ' : '')+(x.r ? esc(repTxt(x.r)) + ', ' : '') + fmt(x.t) + (x.t>=60?' min':' s') + (x.s?' cada lado':'') + (q ? ' · ' + x.c : '') + '</span><span>'+esc(x.tip)+(x.hi ? ' Faz depois de aquecer. Mais leve: '+esc(x.hi) : '')+'</span></button>').join('') || '<p class="mut">Nada encontrado.</p>';
+  still();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; libCat = b.dataset.c; $('q').value = ''; lib(); });
+$('q').addEventListener('input', lib);
+$('lgrid').addEventListener('click', e => {
+  const b = e.target.closest('.lc'); if (!b || !addTo) return;
+  W()[addTo].push(it(b.dataset.id)); save(); edit(); show('edit');
+  const last = document.querySelectorAll('#secs .sec')[SECS.findIndex(s => s[0] === addTo)];
+  last && last.scrollIntoView({block:'end'});
+  addTo = null;
+});
+$('libBack').onclick = () => { if (addTo) { addTo = null; show('edit'); } else { home(); show('home'); } };
+
+let ac = null;
+function beep(f = 880, ms = 140, v = .25){
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+    g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + ms/1000);
+    o.start(); o.stop(ac.currentTime + ms/1000);
+  } catch (e) {}
+}
+function say(t){ if (!D.voice || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-PT'; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {} }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let lock = null;
+async function wake(){ try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+
+let S = [], i = 0, left = 0, end = 0, paused = false, tick = null, lastBeep = -1, isLast = false, t0 = 0;
+const nm = st => LB[st.id].n + (st.side ? ', ' + st.side : '');
+const goalOf = st => st.r2 ? repTxt(st.r2, true) : st.d + ' segundos';
+function nextWork(from){ for (let j = from + 1; j < S.length; j++) if (S[j].k === 'work') return S[j]; return null; }
+
+function paint(){
+  const st = S[i], run = $('run'), up = nextWork(i);
+  run.classList.toggle('rest', st.k !== 'work');
+  run.classList.remove('last'); isLast = false; $('figTag').classList.add('hide');
+  $('tag').textContent = st.k === 'work' ? (st.r2 ? 'Repetições' : 'Tempo') : st.k === 'prep' ? 'Prepara-te' : 'Descanso';
+  if (st.k === 'work') {
+    $('name').textContent = nm(st);
+    $('goal').textContent = st.r2 ? repTxt(st.r2) + ' (máx. ' + fmt(st.d) + (st.d >= 60 ? ' min)' : ' s)') : fmt(st.d) + (st.d >= 60 ? ' min' : ' segundos');
+    $('figBox').innerHTML = figOf(st.id); $('tip').textContent = LB[st.id].tip + (LB[st.id].hi ? ' Mais leve: ' + LB[st.id].hi : '');
+  } else {
+    $('name').textContent = up ? 'A seguir: ' + nm(up) : st.n;
+    $('goal').textContent = st.n !== 'Descanso' ? st.n : '';
+    $('figBox').innerHTML = up ? figOf(up.id) : animFig(st.f); $('tip').textContent = up ? LB[up.id].tip : (st.tip || '');
+  }
+  $('blockL').textContent = st.b + (st.rn ? ', volta ' + st.rn + ' de ' + st.R : '');
+  $('stepL').textContent = (i + 1) + ' / ' + S.length;
+  $('bar').style.width = (i / S.length * 100) + '%';
+  const after = st.k === 'work' ? up : nextWork(S[i+1] && S[i+1].k === 'work' ? i + 1 : i);
+  $('nextBox').style.visibility = after ? 'visible' : 'hidden';
+  if (after) { $('nextN').textContent = nm(after); $('nextFig').innerHTML = figOf(after.id); }
+  if (st.k === 'work') say(nm(st) + ', ' + goalOf(st));
+  else if (up) say((st.k === 'prep' ? 'Prepara-te. ' : 'Descanso. ') + 'A seguir, ' + nm(up));
+  still();
+}
+function lastSecs(){
+  const st = S[i]; if (st.k !== 'work' || isLast) return;
+  const up = nextWork(i); if (!up) return;
+  isLast = true; $('run').classList.add('last'); $('figTag').classList.remove('hide');
+  $('figBox').innerHTML = figOf(up.id);
+  still();
+}
+function setTime(){
+  const st = S[i];
+  $('time').textContent = fmt(Math.max(0, Math.ceil(left)));
+  const c = 2 * Math.PI * 52, a = $('arc');
+  a.style.strokeDasharray = c; a.style.strokeDashoffset = c * (1 - left / st.d);
+}
+function leave(){ if (S[i]) S[i].spent = Math.max(0, Math.min(S[i].d, S[i].d - Math.max(0, left))); }
+function go(j){
+  if (S[i] && j !== i) leave();
+  if (j < 0) j = 0;
+  if (j >= S.length) return finish();
+  i = j; left = S[i].d; end = Date.now() + left * 1000; lastBeep = -1;
+  paint(); setTime(); beep(S[i].k === 'work' ? 1040 : 620, 260, .3); buzz(150);
+}
+function loop(){
+  if (paused) return;
+  left = (end - Date.now()) / 1000;
+  const s = Math.ceil(left);
+  if (s <= 3 && s >= 1 && s !== lastBeep) { lastBeep = s; beep(760, 110); lastSecs(); }
+  if (left <= 0) return go(i + 1);
+  setTime();
+}
+function startRun(fromI = 0, fromLeft){
+  S = build(W()); if (!S.length) return;
+  paused = false; i = 0; t0 = Date.now();
+  show('run'); $('pp').textContent = 'Pausa';
+  beep(1, 1, .001); wake();
+  clearInterval(tick); tick = setInterval(loop, 200);
+  go(fromI);
+  if (fromLeft) { left = fromLeft; end = Date.now() + left * 1000; setTime(); }
+}
+function finish(){
+  clearInterval(tick);
+  const w = W(), kg = D.kg;
+  let kcal = 0, secs = 0;
+  S.forEach(st => { const t = st.spent || 0; secs += t; if (!kg) return; const met = st.k === 'work' ? LB[st.id].m : 1.5; kcal += met * 3.5 * kg / 200 * (t / 60); });
+  $('dT').textContent = fmt(secs) + (secs >= 60 ? '' : ' s');
+  $('dR').textContent = w.main.length ? w.rounds : '0';
+  $('dK').textContent = kg ? Math.round(kcal) : 'n/d';
+  $('dNote').textContent = !kg ? 'Para veres as calorias, põe o teu peso em Editar treino.' : 'Calorias estimadas para ' + kg + ' kg, com base no tempo real de cada exercício. Muda o peso em Editar treino.';
+  show('done');
+  say('Treino feito. Bom trabalho.'); beep(1040, 500, .3); buzz([200,100,200]);
+  try { lock && lock.release(); } catch (e) {}
+}
+$('start').onclick = () => startRun(0);
+$('pp').onclick = () => {
+  paused = !paused;
+  if (paused) { left = (end - Date.now()) / 1000; $('pp').textContent = 'Retomar'; try { speechSynthesis.cancel(); } catch (e) {} }
+  else { end = Date.now() + left * 1000; $('pp').textContent = 'Pausa'; }
+};
+$('skip').onclick = () => { if (paused) { left = (end - Date.now()) / 1000; } paused = false; $('pp').textContent = 'Pausa'; left = (end - Date.now()) / 1000; go(i + 1); };
+$('prev').onclick = () => { paused = false; $('pp').textContent = 'Pausa'; left = (end - Date.now()) / 1000; go(S[i].d - left < 3 ? i - 1 : i); };
+$('again').onclick = () => { home(); show('home'); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && view === 'run') wake(); });
+document.addEventListener('keydown', e => { if (view !== 'run') return; if (e.code === 'Space') { e.preventDefault(); $('pp').click(); } if (e.key === 'ArrowRight') $('skip').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+
+window.claude?.hot?.snapshot(() => ({view, i, left: Math.max(1, left)}));
+const boot = d => { home(); if (d && d.view === 'run') { startRun(d.i || 0, d.left); $('pp').click(); } else if (d && d.view === 'edit') { edit(); show('edit'); } else if (d && d.view === 'lib') { lib(); show('lib'); } else show(D.kg || D.asked ? 'home' : 'setup'); };
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
